@@ -1,4 +1,4 @@
-# Carrier Fury - 16-Bit Wings of Fury Spiritual Successor Design & Implementation Plan
+# Fury Wings - 16-Bit Wings of Fury Spiritual Successor Design & Implementation Plan
 
 ## 1. Wings of Fury Research Summary (1987 Apple II, 1989-1990 Amiga, MS-DOS PC & GBC Heritage)
 
@@ -22,8 +22,8 @@ Unlimited Software's Commodore Amiga conversion (1989-1990, earning ~83-84% scor
   2. **DOS Timing & Keyboard Ergonomics:** Unthrottled CPU loops on PC and multi-key keyboard combos for landing gear, turnaround flips, and ordnance selection made dogfights awkward.
   3. **Limited Situational Awareness:** Without a clear tactical radar strip, distant torpedo-bomber raids or stray remaining island targets were easy to miss.
 
-### 1.3 How Carrier Fury Honors All Classic Editions
-**Carrier Fury** preserves the authentic soul, tactical loadout choices, fuel/oil stakes, and carrier landing tension of the 1987 Apple II and 1990 Amiga classics while translating them into crisp 16-bit art and effortless landscape touch controls:
+### 1.3 How Fury Wings Honors All Classic Editions
+**Fury Wings** preserves the authentic soul, tactical loadout choices, fuel/oil stakes, and carrier landing tension of the 1987 Apple II and 1990 Amiga classics while translating them into crisp 16-bit art and effortless landscape touch controls:
 1. **Two Selectable Flight Modes on the Title Screen:**
    - **`ARCADE ASSIST` (Recommended Default):** Includes automatic landing gear deployment near the carrier, green LSO glide-slope chevrons on final approach, a dotted ballistic bomb-sight pip, gentler stall recovery, and slightly wider arresting-wire tolerances.
    - **`CLASSIC AMIGA`:** Honors the hardcore 1990 Amiga ruleset with manual `GEAR` toggling, tighter deck-trap speed/sink/pitch envelope, sharper stall nose-drop, stricter fuel/oil burn, and its own separate persisted Classic High Score.
@@ -34,12 +34,12 @@ Unlimited Software's Commodore Amiga conversion (1989-1990, earning ~83-84% scor
 
 ## 2. Project Identity, Recommended Decisions & Toolchain
 
-- **Title:** Carrier Fury
-- **Repository Directory:** `/Users/guy/dev/android/games/carrier-fury/`
-- **Package ID:** `com.happypuppy.carrierfury`
+- **Title:** Fury Wings
+- **Repository Directory:** `/Users/guy/dev/android/games/fury-wings/`
+- **Package ID:** `com.happypuppy.furywings`
 - **Engine & Language:** libGDX `1.14.2` (Kotlin, JVM `17` target)
 - **Recommended Design & UX Decisions:**
-  1. **Play-Safe Original IP Naming:** Uses `Carrier Fury`, home carrier **CV-9 *USS Dauntless***, player **F6F Hellhawk** fighter-bomber, **Crimson Zero**, **Val Dive-Bomber**, and **Kate Torpedo Bomber** without infringing Broderbund trademarks.
+  1. **Play-Safe Original IP Naming:** Uses `Fury Wings`, home carrier **CV-9 *USS Dauntless***, player **F6F Hellhawk** fighter-bomber, **Crimson Zero**, **Val Dive-Bomber**, and **Kate Torpedo Bomber** without infringing Broderbund trademarks.
   2. **16-Bit Amiga / SNES Pacific Pixel Art:** Custom cohesive sprites generated on flat `#FF00FF` magenta and alpha-cut via `scripts/process_sprites.py`, paired with 4 widescreen ocean/sky horizon backdrops, layered parallax cloud decks, and animated ocean waves.
   3. **Landscape Dual-Thumb Flight Controls (`sensorLandscape`):** Left flight stick (`pitch` + `throttle`) paired with a dedicated `FLIP` turnaround button and right-side `MG`, `ORD` (icon + remaining count), and `GEAR` buttons, all pointer-isolated with `>= 48` unit touch targets plus full hardware keyboard bindings.
   4. **Audio Experience:** Peak-normalized `22050 Hz` 16-bit mono PCM `.wav` assets (`24` SFX at `-0.7 dB` peak, `4` music tracks at `-6.0 dB` peak) with `16-Bit Arcade`, `Amiga Classic`, and `Off` music modes plus throttle-linked propeller loop pitch shifting.
@@ -54,7 +54,7 @@ Unlimited Software's Commodore Amiga conversion (1989-1990, earning ~83-84% scor
   - Dependencies: `androidx.core:core-splashscreen:1.2.0`, `com.badlogicgames.gdx:gdx:1.14.2`, `com.badlogicgames.gdx:gdx-backend-android:1.14.2`, `junit:junit:4.13.2`.
   - Workspace compliance: MIT `LICENSE` (`Copyright (c) 2026 guyguy2`), `AGENTS.md` + `CLAUDE.md -> AGENTS.md` symlink, and shared skills synced via:
     ```bash
-    bash /Users/guy/dev/android/android-hub/scripts/sync-skills.sh --repo /Users/guy/dev/android/games/carrier-fury
+    bash /Users/guy/dev/android/android-hub/scripts/sync-skills.sh --repo /Users/guy/dev/android/games/fury-wings
     ```
 - **Orientation, Viewport & Playfield Geometry (`960 x 540` Y-up):**
   - Orientation: `sensorLandscape`
@@ -76,7 +76,7 @@ Unlimited Software's Commodore Amiga conversion (1989-1990, earning ~83-84% scor
 
 ## 3. Gameplay Mechanics & Pure-Kotlin Simulation (`sim/`)
 
-All simulation rules, flight aerodynamics, carrier arresting traps, ordnance ballistics, damage/oil/fuel loops, enemy AI, mission layouts, scoring, and save codecs live in 100% pure Kotlin under `app/src/main/java/com/happypuppy/carrierfury/sim/` with zero `android.*` or `com.badlogic.gdx.*` imports so `./gradlew :app:testDebugUnitTest` executes deterministically on the JVM in under a second.
+All simulation rules, flight aerodynamics, carrier arresting traps, ordnance ballistics, damage/oil/fuel loops, enemy AI, mission layouts, scoring, and save codecs live in 100% pure Kotlin under `app/src/main/java/com/happypuppy/furywings/sim/` with zero `android.*` or `com.badlogic.gdx.*` imports so `./gradlew :app:testDebugUnitTest` executes deterministically on the JVM in under a second.
 
 ### 3.1 Fixed-Timestep Engine & Determinism (`SortieEngine.kt`)
 - **Fixed Step:** `STEP = 1f / 60f` (`60 Hz`), `dt` clamped at `<= 0.05f`, maximum `4` substeps per render frame.
@@ -312,7 +312,7 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
   1. **Audio & Feedback:** Sound Effects (`On/Off`), Music Mode (`16-Bit Arcade` / `Amiga Classic` / `Off`), Haptics (`On/Off`).
   2. **Flight & Controls:** Default Flight Mode (`Arcade Assist` / `Classic Amiga`), Invert Pitch (`Off` / `On`).
   3. **Accessibility:** Reduced Motion / Screen Shake (`Off` / `On`, OR'd with system `ANIMATOR_DURATION_SCALE == 0`).
-  4. **Data & About:** Reset High Scores (guarded by confirmation dialog with **`Cancel`** safe default) and **About Carrier Fury** (`versionName (versionCode)`, Happy Puppy badge, `"Offline-first - No data collected"`, Privacy Policy link placeholder / MIT License info).
+  4. **Data & About:** Reset High Scores (guarded by confirmation dialog with **`Cancel`** safe default) and **About Fury Wings** (`versionName (versionCode)`, Happy Puppy badge, `"Offline-first - No data collected"`, Privacy Policy link placeholder / MIT License info).
 - **Splash & Studio Intro (`StartupSplashController.kt`):**
   - Android 12+ system splash (`#0B1020`, vector icon, `splash_branding_happy_puppy.webp`), seamlessly transitioning into the `~1.1 s` tap-to-skip Happy Puppy Presents + game emblem intro.
 
@@ -321,7 +321,7 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
 ## 6. Kotlin + libGDX Architecture & Exact File Layout
 
 ```text
-/Users/guy/dev/android/games/carrier-fury/
+/Users/guy/dev/android/games/fury-wings/
 ├── AGENTS.md
 ├── CLAUDE.md -> AGENTS.md
 ├── LICENSE                                  # MIT License (Copyright (c) 2026 guyguy2)
@@ -349,9 +349,9 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
         │   │   ├── sfx/                     # 24 peak-normalized WAV SFX
         │   │   └── sprites/                 # 4 backdrops, Hellhawk, Dauntless, islands, fleet, ordnance, VFX
         │   ├── res/                         # Adaptive launcher icon + #0B1020 splash theme + strings.xml
-        │   └── java/com/happypuppy/carrierfury/
+        │   └── java/com/happypuppy/furywings/
         │       ├── AndroidLauncher.kt       # Splash hold, edge-to-edge dark bars, ANIMATOR_DURATION_SCALE
-        │       ├── CarrierFuryGdxGame.kt    # Thin ApplicationAdapter, ExtendViewport(960, 540), lifecycle
+        │       ├── FuryWingsGdxGame.kt      # Thin ApplicationAdapter, ExtendViewport(960, 540), lifecycle
         │       ├── sim/                     # 100% PURE KOTLIN (zero android.* / com.badlogic.gdx.* imports)
         │       │   ├── SortieModels.kt      # FlightMode, GamePhase, OrdnanceType, NavalRank, HudState, Event
         │       │   ├── MissionCatalog.kt    # 7 Naval Ranks, theater layouts, island/fleet definitions, Tour 2+
@@ -377,7 +377,7 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
         │       │   └── SortieHudAndModals.kt # HUD + Tactical Radar, Title, Hangar, Pause, Rank Promo, Settings, About
         │       └── data/
         │           └── GameRepository.kt    # Local Preferences (per-mode scores, best rank, music mode, toggles)
-        └── test/java/com/happypuppy/carrierfury/sim/
+        └── test/java/com/happypuppy/furywings/sim/
             ├── FlightAndFlipTest.kt         # Climb drag, dive speed, stall recovery, 0.38s Flip, cloud cover
             ├── CarrierDeckAndHangarTest.kt  # Takeoff speed, Arcade vs Classic trap envelope, Hangar refill
             ├── OrdnanceAndTorpedoTest.kt    # Bomb gravity/pip, Rocket AP vs bunker, Torpedo drop alt & shatter
@@ -392,7 +392,7 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
 ## 7. Phased Implementation & Verification Plan
 
 ### Phase 1: Repository Scaffold, Pure-Kotlin Simulation & JVM Tests
-1. Create `/Users/guy/dev/android/games/carrier-fury/` with Gradle `9.9.2` / AGP `9.5.2` / libGDX `1.14.2` config (`targetSdk = 36`, `copyAndroidNatives`, `useLegacyPackaging = false`, `proguard-rules.pro`, `gradle-daemon-jvm.properties` JDK 21), `AGENTS.md`, `CLAUDE.md -> AGENTS.md`, MIT `LICENSE`, and sync shared skills.
+1. Create `/Users/guy/dev/android/games/fury-wings/` with Gradle `9.9.2` / AGP `9.5.2` / libGDX `1.14.2` config (`targetSdk = 36`, `copyAndroidNatives`, `useLegacyPackaging = false`, `proguard-rules.pro`, `gradle-daemon-jvm.properties` JDK 21), `AGENTS.md`, `CLAUDE.md -> AGENTS.md`, MIT `LICENSE`, and sync shared skills.
 2. Implement all `sim/` modules (`SortieModels.kt`, `MissionCatalog.kt`, `FlightPhysics.kt`, `CarrierDeckSystem.kt`, `OrdnanceSystem.kt`, `DamageAndResources.kt`, `EnemyAndFleetAi.kt`, `SortieSimulation.kt`, `SortieEngine.kt`, `SortieSaveCodec.kt`) with zero Android/libGDX imports.
 3. Write `>= 35` deterministic JVM unit tests verifying aero-arcade climb/dive/stall/flip physics, cloud AA evasion, carrier takeoff & Arcade vs Classic arresting-wire landing envelopes, Hangar ordnance refills, Bomb/Rocket/Torpedo rules (including high-drop torpedo shatter), Fuel/Oil Pressure seizure, Kate Torpedo Bomber carrier raids, island neutralization + white-flag garrison rout, all 7 naval ranks + Tour 2+, and WCAG contrast ratios.
 
@@ -405,7 +405,7 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
 ### Phase 3: Rendering, Multi-Touch Flight Controls, Audio & Option A UI
 1. Implement `SortieSprites.kt`, `OceanAndSkyRenderer.kt` (cover-aspect horizon backdrops, parallax clouds, animated ocean waves), and `SortieRenderer.kt` (strict painter's order, lookahead camera, LSO glide-slope chevrons, Arcade bomb-sight pip, pooled particles/smoke/tracers, `GL_BLEND` hygiene, zero per-frame allocations).
 2. Implement `SortieInputController.kt` (pointer-isolated flight stick + `FLIP` + `MG` + `ORD` + `GEAR` + hardware keyboard) and `SortieAudioController.kt` (cooldown-throttled SFX, pitch-modulated `engine_prop_loop` lifecycle, `16-Bit Arcade` / `Amiga Classic` / `Off` music modes, haptics, `reducedMotion` screen shake).
-3. Implement `GameUiPrimitives.kt`, `StartupSplashController.kt`, `SortieHudAndModals.kt` (HUD + Tactical Radar Strip, Mode Select Title, Hangar Ordnance Deck, Pause, Rank Promotion, Game Over, Settings, About), `GameRepository.kt`, `CarrierFuryGdxGame.kt`, and `AndroidLauncher.kt`.
+3. Implement `GameUiPrimitives.kt`, `StartupSplashController.kt`, `SortieHudAndModals.kt` (HUD + Tactical Radar Strip, Mode Select Title, Hangar Ordnance Deck, Pause, Rank Promotion, Game Over, Settings, About), `GameRepository.kt`, `FuryWingsGdxGame.kt`, and `AndroidLauncher.kt`.
 
 ### Phase 4: Full Verification Gate, `Pixel_10` Smoke Test & Local Commit
 1. Run full Gradle verification:

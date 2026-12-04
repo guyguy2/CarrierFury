@@ -1,4 +1,4 @@
-# Carrier Fury
+# Fury Wings
 
 16-bit libGDX (Kotlin) spiritual successor to *Wings of Fury* (1987 Apple II, 1989-1990 Amiga, MS-DOS PC, and GBC), featuring carrier-based F6F Hellhawk sorties from **CV-9 *USS Dauntless***, selectable **`ARCADE ASSIST`** and **`CLASSIC AMIGA`** flight modes, custom 16-bit Pacific pixel art, and synthesized Amiga/arcade audio.
 
@@ -36,22 +36,22 @@
 ## Project Structure
 
 ```text
-carrier-fury/
+fury-wings/
 ├── scripts/
 │   ├── generate_art.py        # 16-bit Amiga pixel-art backdrop & sprite generator
 │   ├── process_sprites.py     # BFS alpha-cut, despill, resize & contact-sheet QA
 │   └── generate_sfx.py        # 24 SFX (-0.7 dB) + 4 music tracks (-6.0 dB)
 └── app/src/
-    ├── main/java/com/happypuppy/carrierfury/
+    ├── main/java/com/happypuppy/furywings/
     │   ├── AndroidLauncher.kt
-    │   ├── CarrierFuryGdxGame.kt
+    │   ├── FuryWingsGdxGame.kt
     │   ├── sim/               # 100% pure Kotlin (zero android/gdx imports)
     │   ├── render/            # SortieSprites, OceanAndSkyRenderer, SortieRenderer
     │   ├── input/             # Pointer-isolated SortieInputController
     │   ├── audio/             # Cooldown SFX, prop loop & 3-mode music controller
     │   ├── ui/                # Option A HUD + Tactical Radar & all modals
     │   └── data/              # Corruption-safe GameRepository
-    └── test/java/com/happypuppy/carrierfury/sim/ # Deterministic JVM tests
+    └── test/java/com/happypuppy/furywings/sim/ # Deterministic JVM tests
 ```
 
 ## Build & Verification

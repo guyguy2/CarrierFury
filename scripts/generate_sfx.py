@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Deterministic 22050 Hz 16-bit mono PCM WAV synthesizer for Carrier Fury.
+Deterministic 22050 Hz 16-bit mono PCM WAV synthesizer for Fury Wings.
 1990s Amiga Paula / 16-bit Pacific arcade SFX & music:
 - 24 SFX in app/src/main/assets/sfx/ peak-normalized to -0.7 dB.
 - 4 BGM / stinger tracks in app/src/main/assets/music/ peak-normalized to -6.0 dB.

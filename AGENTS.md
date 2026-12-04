@@ -1,9 +1,9 @@
-# Carrier Fury - AGENTS.md
+# Fury Wings - AGENTS.md
 
-Repo-specific contract for **Carrier Fury**. Workspace rules in [../AGENTS.md](../AGENTS.md) also apply.
+Repo-specific contract for **Fury Wings**. Workspace rules in [../AGENTS.md](../AGENTS.md) also apply.
 
 ## Identity
-- **Package ID:** `com.happypuppy.carrierfury`
+- **Package ID:** `com.happypuppy.furywings`
 - **Stack:** libGDX (Kotlin, JVM 17); `minSdk = 26`, `compileSdk = 36`, `targetSdk = 36`; `sensorLandscape` (`ExtendViewport(960f, 540f)`, Y-up); zero `INTERNET` permission
 
 ## Architecture & Invariants
