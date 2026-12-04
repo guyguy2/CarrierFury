@@ -109,7 +109,7 @@ class SortieSprites {
 
     private fun loadPixel(path: String): Texture =
         Texture(Gdx.files.internal(path)).apply {
-            setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest)
+            setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
             disposableTextures += this
         }
 

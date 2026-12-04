@@ -166,9 +166,9 @@ class SortieRenderer(private val sprites: SortieSprites) {
         if (WorldConstants.CARRIER_HULL_MAX_X >= camLeftX - 100f && WorldConstants.CARRIER_HULL_MIN_X <= camRightX + 100f) {
             val carrierTex = sprites.carrierDauntless
             val carrierW = 470f
-            val carrierH = carrierW * (carrierTex.height.toFloat() / carrierTex.width.toFloat())
-            // Draw slightly below deck line so top flight deck matches CARRIER_DECK_Y = 92f
-            batch.draw(carrierTex, 100f, WorldConstants.SEA_Y - 12f, carrierW, carrierH)
+            val carrierH = 104f
+            // Align sprite's flight deck (~46.4% up from bottom) with CARRIER_DECK_Y = 92f
+            batch.draw(carrierTex, 100f, WorldConstants.SEA_Y - 11f, carrierW, carrierH)
         }
 
         // 3. Islands, structures, and garrison infantry
@@ -176,8 +176,8 @@ class SortieRenderer(private val sprites: SortieSprites) {
             if (island.endX < camLeftX - 80f || island.startX > camRightX + 80f) continue
             val islandTex = if (island.ridgeVariant == 0) sprites.islandPalmRidge else sprites.islandCliffAtoll
             val islandW = island.endX - island.startX
-            val islandH = 140f
-            batch.draw(islandTex, island.startX, WorldConstants.SEA_Y - 12f, islandW, islandH)
+            val islandH = if (island.ridgeVariant == 0) 114f else 120f
+            batch.draw(islandTex, island.startX, WorldConstants.SEA_Y - 11f, islandW, islandH)
 
             for (struct in island.structures) {
                 val tex = sprites.structureTexture(struct.kind, struct.destroyed)
@@ -294,10 +294,11 @@ class SortieRenderer(private val sprites: SortieSprites) {
         } else {
             batch.setColor(1f, 1f, 1f, 1f)
         }
+        val drawYOffset = if (p.gearDown) ph * 0.16f else ph * 0.35f
         batch.draw(
             hellTex,
             p.x - pw * 0.5f,
-            p.y - ph * 0.35f,
+            p.y - drawYOffset,
             pw * 0.5f,
             ph * 0.5f,
             pw,
@@ -320,33 +321,47 @@ class SortieRenderer(private val sprites: SortieSprites) {
             if (proj.x < camLeftX - 40f || proj.x > camRightX + 40f) continue
             when (proj.kind) {
                 ProjectileKind.PLAYER_BOMB -> {
-                    batch.draw(sprites.ordBomb, proj.x - 7f, proj.y - 10f, 14f, 20f)
+                    val tex = sprites.ordBomb
+                    val drawH = 20f
+                    val drawW = drawH * (tex.width.toFloat() / tex.height.toFloat())
+                    batch.draw(tex, proj.x - drawW * 0.5f, proj.y - drawH * 0.5f, drawW, drawH)
                 }
                 ProjectileKind.PLAYER_ROCKET -> {
+                    val tex = sprites.ordRocket
+                    val drawW = 28f
+                    val drawH = drawW * (tex.height.toFloat() / tex.width.toFloat())
                     val sx = if (proj.vx < 0f) -1f else 1f
                     batch.draw(
-                        sprites.ordRocket, proj.x - 14f, proj.y - 6f, 14f, 6f, 28f, 12f,
-                        sx, 1f, 0f, 0, 0, sprites.ordRocket.width, sprites.ordRocket.height, false, false,
+                        tex, proj.x - drawW * 0.5f, proj.y - drawH * 0.5f, drawW * 0.5f, drawH * 0.5f, drawW, drawH,
+                        sx, 1f, 0f, 0, 0, tex.width, tex.height, false, false,
                     )
                 }
                 ProjectileKind.PLAYER_TORPEDO -> {
+                    val tex = sprites.ordTorpedo
+                    val drawW = 32f
+                    val drawH = drawW * (tex.height.toFloat() / tex.width.toFloat())
                     val sx = if (proj.vx < 0f) -1f else 1f
                     batch.draw(
-                        sprites.ordTorpedo, proj.x - 16f, proj.y - 6f, 16f, 6f, 32f, 12f,
-                        sx, 1f, 0f, 0, 0, sprites.ordTorpedo.width, sprites.ordTorpedo.height, false, false,
+                        tex, proj.x - drawW * 0.5f, proj.y - drawH * 0.5f, drawW * 0.5f, drawH * 0.5f, drawW, drawH,
+                        sx, 1f, 0f, 0, 0, tex.width, tex.height, false, false,
                     )
                 }
                 ProjectileKind.ENEMY_TORPEDO -> {
+                    val tex = sprites.ordTorpedo
+                    val drawW = 32f
+                    val drawH = drawW * (tex.height.toFloat() / tex.width.toFloat())
                     batch.setColor(1f, 0.65f, 0.65f, 1f)
                     batch.draw(
-                        sprites.ordTorpedo, proj.x - 16f, proj.y - 6f, 16f, 6f, 32f, 12f,
-                        -1f, 1f, 0f, 0, 0, sprites.ordTorpedo.width, sprites.ordTorpedo.height, false, false,
+                        tex, proj.x - drawW * 0.5f, proj.y - drawH * 0.5f, drawW * 0.5f, drawH * 0.5f, drawW, drawH,
+                        -1f, 1f, 0f, 0, 0, tex.width, tex.height, false, false,
                     )
                     batch.setColor(1f, 1f, 1f, 1f)
                 }
                 ProjectileKind.ENEMY_FLAK -> {
                     val fTex = if (((animTime * 10f).toInt() and 1) == 0) sprites.fxFlak1 else sprites.fxFlak2
-                    batch.draw(fTex, proj.x - 16f, proj.y - 16f, 32f, 32f)
+                    val drawW = 32f
+                    val drawH = drawW * (fTex.height.toFloat() / fTex.width.toFloat())
+                    batch.draw(fTex, proj.x - drawW * 0.5f, proj.y - drawH * 0.5f, drawW, drawH)
                 }
                 else -> Unit
             }
@@ -358,17 +373,19 @@ class SortieRenderer(private val sprites: SortieSprites) {
             val u = (b.age / b.maxAge).coerceIn(0f, 1f)
             if (b.isSplash) {
                 val tex = if (u < 0.5f) sprites.fxWaterSplash1 else sprites.fxWaterSplash2
-                val sz = 44f
-                batch.draw(tex, b.x - sz * 0.5f, b.y - 4f, sz, sz)
+                val drawW = 44f
+                val drawH = drawW * (tex.height.toFloat() / tex.width.toFloat())
+                batch.draw(tex, b.x - drawW * 0.5f, b.y - 4f, drawW, drawH)
             } else {
                 val tex = when {
                     u < 0.33f -> sprites.fxExplosion1
                     u < 0.66f -> sprites.fxExplosion2
                     else -> sprites.fxExplosion3
                 }
-                val sz = if (b.isLarge) 64f else 42f
+                val drawW = if (b.isLarge) 64f else 42f
+                val drawH = drawW * (tex.height.toFloat() / tex.width.toFloat())
                 batch.setColor(1f, 1f, 1f, (1f - u * 0.45f))
-                batch.draw(tex, b.x - sz * 0.5f, b.y - sz * 0.5f, sz, sz)
+                batch.draw(tex, b.x - drawW * 0.5f, b.y - drawH * 0.5f, drawW, drawH)
                 batch.setColor(1f, 1f, 1f, 1f)
             }
         }

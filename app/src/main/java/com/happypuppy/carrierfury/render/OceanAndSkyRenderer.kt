@@ -52,7 +52,8 @@ class OceanAndSkyRenderer(private val sprites: SortieSprites) {
             val cloudTex = if ((i and 1) == 0) sprites.cloudBank1 else sprites.cloudBank2
             val cx = i * cloudSpan - drift + (i % 3) * 28f
             val cy = WorldConstants.CLOUD_MIN_Y + ((i * 19) and 31)
-            batch.draw(cloudTex, cx, cy, 180f, 52f)
+            val cloudH = 180f * (cloudTex.height.toFloat() / cloudTex.width.toFloat()).coerceIn(0.22f, 0.55f)
+            batch.draw(cloudTex, cx, cy, 180f, cloudH)
         }
         batch.setColor(1f, 1f, 1f, 1f)
     }
