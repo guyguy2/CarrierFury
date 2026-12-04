@@ -1,25 +1,15 @@
-# Carrier Fury - Repository AGENTS.md
+# Carrier Fury - AGENTS.md
 
-Repo-specific contract for **Carrier Fury** (`com.happypuppy.carrierfury`). Workspace rules in `/Users/guy/dev/android/AGENTS.md` and `/Users/guy/dev/android/games/AGENTS.md` also apply; this file takes precedence for Carrier Fury decisions.
+Repo-specific contract for **Carrier Fury**. Workspace rules in [../AGENTS.md](../AGENTS.md) also apply.
 
-## Identity & Stack
+## Identity
 - **Package ID:** `com.happypuppy.carrierfury`
-- **Engine:** libGDX `1.14.2` (Kotlin, JVM `17` target), AGP `9.5.2` (built-in Kotlin; never apply `org.jetbrains.kotlin.android`), Gradle `9.9.2` (daemon pinned to JDK 21 in `gradle/gradle-daemon-jvm.properties`)
-- **SDK Floor:** `minSdk = 26`, `compileSdk = 36`, `targetSdk = 36`
-- **Viewport & Orientation:** `sensorLandscape` with `ExtendViewport(960f, 540f)` (Y-up world coordinates; backdrops scaled with cover aspect)
-- **Permissions:** Zero `INTERNET` permission. 100% offline-first, no ads, no analytics, no telemetry.
+- **Stack:** libGDX (Kotlin, JVM 17); `minSdk = 26`, `compileSdk = 36`, `targetSdk = 36`; `sensorLandscape` (`ExtendViewport(960f, 540f)`, Y-up); zero `INTERNET` permission
 
-## Architecture & Pure-Kotlin Rules
-- `app/src/main/java/com/happypuppy/carrierfury/sim/`, `ui/CarrierTheme.kt`, and `ui/StartupSplashController.kt` MUST have zero `android.*` or `com.badlogic.gdx.*` imports so `./gradlew :app:testDebugUnitTest` executes deterministically on the JVM.
-- `SpriteBatch.end()` disables `GL_BLEND`. Always call `GameUiPrimitives.enableAlphaBlend()` before blended `ShapeRenderer` passes.
-- Keep `render()` allocation-free using pre-allocated scratch objects and fixed particle pools, and dispose every `Texture`, `BitmapFont`, `SpriteBatch`, `ShapeRenderer`, `Sound`, and `Music` in `dispose()`.
+## Architecture & Invariants
+- `sim/`, `ui/CarrierTheme.kt`, and `ui/StartupSplashController.kt` MUST have zero `android.*` or `com.badlogic.gdx.*` imports so JVM unit tests execute deterministically.
+- `render/`, `input/`, `audio/`, `ui/`, and `data/` (`GameRepository`) preserve zero-GC `render()` loops, cover-aspect backdrops, and full resource disposal in `dispose()`.
+- Preserve core gameplay invariants: `ARCADE ASSIST` vs `CLASSIC AMIGA` flight modes, 3 ordnance types (Bombs, Rockets, Mark-13 Torpedo with altitude release rule), and 3 audio modes (`16-Bit Arcade`, `Amiga Classic`, `Off`, including `engine_prop_loop.wav`).
 
-## Build, Test & Emulator Commands
-- Run Gradle with Android Studio JBR:
-  ```bash
-  JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
-    ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
-  ```
-- Target `Pixel_10` explicitly on port `5564` (`-s emulator-5564`), never bare `adb`, never physical phones.
-- Verify 16 KB ELF alignment (`align 2**14` or `2**16`) on `lib/arm64-v8a/*.so` and `lib/x86_64/*.so` inside release APK/AABs.
-- Never use emojis or em dashes (U+2014) in code, comments, commit messages, or docs. Never push to remote or publish to Play without explicit approval.
+## Build & Verify
+See [README.md](README.md) (`emulator-5564` for `Pixel_10`).

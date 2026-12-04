@@ -51,7 +51,7 @@ carrier-fury/
     │   ├── audio/             # Cooldown SFX, prop loop & 3-mode music controller
     │   ├── ui/                # Option A HUD + Tactical Radar & all modals
     │   └── data/              # Corruption-safe GameRepository
-    └── test/java/com/happypuppy/carrierfury/sim/ # 38 deterministic JVM tests
+    └── test/java/com/happypuppy/carrierfury/sim/ # Deterministic JVM tests
 ```
 
 ## Build & Verification
