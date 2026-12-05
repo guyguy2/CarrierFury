@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "FuryWings"
+rootProject.name = "CarrierFury"
 include(":app")

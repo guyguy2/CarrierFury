@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Handcrafted procedural 16-bit Amiga/SNES Pacific pixel-art generator for Fury Wings.
+Handcrafted procedural 16-bit Amiga/SNES Pacific pixel-art generator for Carrier Fury.
 Generates:
 - 4 widescreen 16:9 horizon backdrops (1024x576)
 - 36 isolated pixel-art sprites on flat #FF00FF magenta with crisp dark outlines,

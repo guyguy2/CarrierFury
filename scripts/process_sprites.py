@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Post-process Fury Wings backdrops and #FF00FF chroma-keyed sprites:
+Post-process Carrier Fury backdrops and #FF00FF chroma-keyed sprites:
 - Backdrops -> 1024x576 RGB PNGs (0.80x brightness attenuation + subtle edge vignette)
 - Sprites -> corner BFS flood-fill alpha-cut, interior magenta cutout, 2px despill,
   tight-crop + aspect-preserving LANCZOS resize to target width in app/src/main/assets/sprites/
@@ -281,10 +281,10 @@ def build_contact_sheet(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Process Fury Wings backdrops & sprites")
+    parser = argparse.ArgumentParser(description="Process Carrier Fury backdrops & sprites")
     parser.add_argument(
         "--art-dir",
-        default=os.environ.get("FURY_WINGS_ART_DIR", DEFAULT_ART_DIR),
+        default=os.environ.get("CARRIER_FURY_ART_DIR", DEFAULT_ART_DIR),
         help="Directory containing generated raw .jpg files",
     )
     parser.add_argument(
