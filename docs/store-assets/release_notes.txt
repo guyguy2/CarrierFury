@@ -1,0 +1,5 @@
+Initial release of Carrier Fury (v1.0.0):
+- Launch from CV-9 USS Dauntless in Arcade Assist or Classic Amiga flight mode
+- Arm 100-lb Bombs, 5-inch Armor-Piercing Rockets, or Mark-13 Naval Torpedoes
+- Advance across 7 naval ranks and 4 Pacific theaters with Tour 2+ veteran scaling
+- 16-Bit Arcade and Amiga Classic audio modes, touch + hardware keyboard support

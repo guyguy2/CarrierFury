@@ -1,0 +1,25 @@
+Carrier Fury brings classic 1987-1990 16-bit carrier-based air combat to Android with custom Pacific pixel art, authentic flight energy physics, and synthesized arcade and Amiga-inspired audio.
+
+Launch your F6F Hellhawk from the flight deck of CV-9 USS Dauntless, strafe enemy fighters, bomb island fortresses, torpedo warships, and catch the arresting wire back on deck to rearm and repair.
+
+TWO FLIGHT MODES
+- ARCADE ASSIST (Recommended Default): Automatic gear near USS Dauntless, color-coded LSO glide-slope cues, ballistic bomb-sight pip, gentler stall recovery, and forgiving arresting-wire landings.
+- CLASSIC AMIGA: Manual landing gear control, strict arresting-wire envelope, sharp nose-drop stalls, +20% fuel burn, and a separate persisted Classic high score.
+
+TACTICAL ORDNANCE & CARRIER OPS
+- Hangar Loadout Deck: Land safely on USS Dauntless to replenish Fuel, Oil, Hull, and 600 rounds of .50-cal Machine Guns, then select 15x 100-lb Bombs, 8x 5-inch Armor-Piercing Rockets, or 1x Mark-13 Naval Torpedo (requires low-altitude level release).
+- Aero-Arcade Combat: Climb and dive for airspeed, trigger the 0.38s mid-air FLIP to reverse direction instantly, and use high cloud banks to halve enemy AA and flak accuracy.
+- Carrier Defense & Damage: Repair oil leaks before engine seizure, and intercept incoming Kate Torpedo Bombers before they sink USS Dauntless.
+
+7 NAVAL RANKS & PACIFIC THEATERS
+- Rise from Midshipman to Captain across Pacific Dawn, Golden Sunset, Monsoon Storm, and Night Raid missions, plus Tour 2+ veteran scaling.
+- Rout enemy garrisons by clearing fortified islands for bonus points.
+
+BUILT FOR ANDROID
+- Pointer-Isolated Touch & Keyboard Controls: Responsive flight stick, FLIP, MG, ORD, and GEAR buttons, optional Invert Pitch, plus full hardware keyboard support.
+- Dual Audio & Comfort Options: Switch between 16-Bit Arcade, Amiga Classic, or Off music modes alongside independent SFX, Haptics, and Reduced Motion settings.
+
+100% OFFLINE & AD-FREE
+Zero ads, zero accounts, zero tracking, and zero internet permission required. Your high scores, ranks, and settings stay privately on your device.
+
+Source code & feedback: https://github.com/guyguy2/CarrierFury
