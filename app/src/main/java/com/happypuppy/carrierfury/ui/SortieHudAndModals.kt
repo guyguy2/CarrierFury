@@ -51,6 +51,7 @@ class SortieHudAndModals(
     private val onResetHighScores: () -> Unit,
     private val onSkipSplash: () -> Unit,
     private val onUiClick: () -> Unit,
+    private val onRateApp: () -> Unit = {},
 ) {
     var activeSheet: ActiveSheet = ActiveSheet.NONE
         private set
@@ -100,6 +101,7 @@ class SortieHudAndModals(
     // Confirm / About / Flight Brief rects
     private val confirmCancelRect = HitRect()
     private val confirmResetRect = HitRect()
+    private val aboutRateRect = HitRect()
     private val sheetCloseRect = HitRect()
 
     fun updateLayout(viewportWorldWidth: Float) {
@@ -141,9 +143,19 @@ class SortieHudAndModals(
         }
 
         when (activeSheet) {
-            ActiveSheet.FLIGHT_BRIEF,
-            ActiveSheet.ABOUT -> {
+            ActiveSheet.FLIGHT_BRIEF -> {
                 if (sheetCloseRect.contains(wx, wy) || !cardRect.contains(wx, wy)) {
+                    onUiClick()
+                    activeSheet = ActiveSheet.NONE
+                }
+                return
+            }
+
+            ActiveSheet.ABOUT -> {
+                if (aboutRateRect.contains(wx, wy)) {
+                    onUiClick()
+                    onRateApp()
+                } else if (sheetCloseRect.contains(wx, wy) || !cardRect.contains(wx, wy)) {
                     onUiClick()
                     activeSheet = ActiveSheet.NONE
                 }
@@ -779,11 +791,13 @@ class SortieHudAndModals(
         val cx = (worldW - cw) * 0.5f
         val cy = (WorldConstants.VIRTUAL_H - ch) * 0.5f
         cardRect.set(cx, cy, cw, ch)
-        sheetCloseRect.set(cx + 24f, cy + 22f, cw - 48f, 48f)
+        aboutRateRect.set(cx + 24f, cy + 22f, 210f, 48f)
+        sheetCloseRect.set(cx + 24f + 210f + 12f, cy + 22f, 210f, 48f)
 
         GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, worldW, WorldConstants.VIRTUAL_H, cardRect, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
+        GameUiPrimitives.drawButtonFilled(shapes, aboutRateRect, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_WARN, 12f)
         GameUiPrimitives.drawButtonFilled(shapes, sheetCloseRect, GameUiPalette.ACCENT_PRIMARY, null, 12f)
         shapes.end()
 
@@ -794,7 +808,8 @@ class SortieHudAndModals(
         GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "v${buildInfo.versionName} (${buildInfo.versionCode})", cx + cw * 0.5f, cy + ch - 178f, 0.38f, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "Offline-first - No data collected", cx + cw * 0.5f, cy + ch - 210f, 0.38f, GameUiPalette.ACCENT_SUCCESS)
         GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "HappyPuppyApps  |  MIT License", cx + cw * 0.5f, cy + ch - 242f, 0.36f, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "CLOSE", cx + cw * 0.5f, sheetCloseRect.y + 24f, 0.48f, GameUiPalette.TEXT_ON_ACCENT)
+        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "RATE ON PLAY", aboutRateRect.x + 105f, aboutRateRect.y + 24f, 0.42f, GameUiPalette.ACCENT_WARN)
+        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "CLOSE", sheetCloseRect.x + 105f, sheetCloseRect.y + 24f, 0.48f, GameUiPalette.TEXT_ON_ACCENT)
         batch.end()
     }
 

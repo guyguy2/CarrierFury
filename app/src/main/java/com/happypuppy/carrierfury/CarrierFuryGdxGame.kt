@@ -30,6 +30,7 @@ import kotlin.math.sin
  */
 class CarrierFuryGdxGame(
     private val buildInfo: AppBuildInfo,
+    private val onRateApp: () -> Unit = {},
     private val onFirstFrameRendered: () -> Unit = {},
 ) : ApplicationAdapter() {
 
@@ -124,6 +125,7 @@ class CarrierFuryGdxGame(
             onUiClick = {
                 audio.playUiClick(engine.simulation.progress.settings)
             },
+            onRateApp = onRateApp,
         )
         hudAndModals.pendingFlightMode = initialProgress.settings.defaultFlightMode
 
