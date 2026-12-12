@@ -63,7 +63,7 @@ object SortieSaveCodec {
                 musicMode = music,
                 hapticsEnabled = boolOr("hapticsEnabled", true),
                 defaultFlightMode = mode,
-                invertPitch = boolOr("invertPitch", false),
+                invertPitch = boolOr("invertPitch", true),
                 reducedMotion = boolOr("reducedMotion", false),
             ),
         )

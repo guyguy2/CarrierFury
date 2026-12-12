@@ -367,7 +367,7 @@ data class SettingsData(
     val musicMode: MusicMode = MusicMode.ARCADE_16BIT,
     val hapticsEnabled: Boolean = true,
     val defaultFlightMode: FlightMode = FlightMode.ARCADE_ASSIST,
-    val invertPitch: Boolean = false,
+    val invertPitch: Boolean = true,
     val reducedMotion: Boolean = false,
 )
 

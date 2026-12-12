@@ -24,6 +24,34 @@ class CarrierDeckAndHangarTest {
     }
 
     @Test
+    fun carrierTakeoffWithDefaultInvertPitchRotatesOnPullDown() {
+        val sim = SortieSimulation()
+        assertTrue(sim.progress.settings.invertPitch)
+        sim.startNewCampaign(FlightMode.ARCADE_ASSIST)
+        sim.launchFromHangar(OrdnanceType.BOMBS)
+
+        // Pushing stick up (+0.5f) with invertPitch=true must keep nose level on deck
+        val pushUp = ControlInput(throttleDelta = 1f, pitchInput = 0.5f)
+        repeat(30) {
+            sim.stepFixed(1f / 60f, pushUp, invertPitch = sim.progress.settings.invertPitch)
+        }
+        assertTrue("Player should still be rolling on deck", sim.player.onDeck)
+        assertEquals(0f, sim.player.pitchDeg, 0.001f)
+
+        // Pulling stick down (-0.5f) with invertPitch=true rotates nose up and lifts off
+        val pullDown = ControlInput(throttleDelta = 1f, pitchInput = -0.5f)
+        repeat(180) {
+            if (!sim.player.onDeck) return@repeat
+            sim.stepFixed(1f / 60f, pullDown, invertPitch = sim.progress.settings.invertPitch)
+        }
+        assertFalse("Player should lift off on pull-down with invertPitch=true", sim.player.onDeck)
+        assertTrue(sim.player.pitchDeg >= 6f)
+        assertTrue(sim.player.y > WorldConstants.CARRIER_DECK_Y)
+        assertTrue(sim.player.vy > 0f)
+        assertTrue(sim.player.speed >= FlightPhysics.V_TAKEOFF - 5f)
+    }
+
+    @Test
     fun arcadeAssistAutoDeploysGearAndShowsLsoGlideCue() {
         val player = PlayerState(
             x = 580f,

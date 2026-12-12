@@ -100,14 +100,25 @@ class FlightAndFlipTest {
         assertTrue(FlightPhysics.isInCloudCover(455f))
         assertFalse(FlightPhysics.isInCloudCover(320f))
 
-        val normal = makeAirbornePlayer()
-        val inverted = makeAirbornePlayer()
+        val normalUp = makeAirbornePlayer()
+        val normalDown = makeAirbornePlayer()
+        val invertedUp = makeAirbornePlayer()
+        val invertedDown = makeAirbornePlayer()
         val events = mutableListOf<GameEvent>()
-        FlightPhysics.stepFlight(normal, ControlInput(pitchInput = 1f), FlightMode.ARCADE_ASSIST, false, false, 0f, 4800f, 0.1f, events)
-        FlightPhysics.stepFlight(inverted, ControlInput(pitchInput = 1f), FlightMode.ARCADE_ASSIST, true, false, 0f, 4800f, 0.1f, events)
 
-        assertTrue(normal.pitchDeg > 0f)
-        assertTrue(inverted.pitchDeg < 0f)
+        // Push stick up / W / UP => pitchInput = +1f
+        FlightPhysics.stepFlight(normalUp, ControlInput(pitchInput = 1f), FlightMode.ARCADE_ASSIST, false, false, 0f, 4800f, 0.1f, events)
+        FlightPhysics.stepFlight(invertedUp, ControlInput(pitchInput = 1f), FlightMode.ARCADE_ASSIST, true, false, 0f, 4800f, 0.1f, events)
+        // Pull stick down / S / DOWN => pitchInput = -1f
+        FlightPhysics.stepFlight(normalDown, ControlInput(pitchInput = -1f), FlightMode.ARCADE_ASSIST, false, false, 0f, 4800f, 0.1f, events)
+        FlightPhysics.stepFlight(invertedDown, ControlInput(pitchInput = -1f), FlightMode.ARCADE_ASSIST, true, false, 0f, 4800f, 0.1f, events)
+
+        assertTrue("Non-inverted push up should climb", normalUp.pitchDeg > 0f)
+        assertTrue("Non-inverted pull down should dive", normalDown.pitchDeg < 0f)
+        assertTrue("Inverted push up should dive", invertedUp.pitchDeg < 0f)
+        assertTrue("Inverted pull down should climb", invertedDown.pitchDeg > 0f)
+        assertEquals(-normalUp.pitchDeg, invertedUp.pitchDeg, 0.001f)
+        assertEquals(-normalDown.pitchDeg, invertedDown.pitchDeg, 0.001f)
     }
 
     @Test

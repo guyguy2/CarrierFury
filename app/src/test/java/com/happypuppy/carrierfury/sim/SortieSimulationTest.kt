@@ -98,6 +98,9 @@ class SortieSimulationTest {
 
     @Test
     fun saveCodecRoundTripsAndRecoversSafelyFromCorruptData() {
+        assertTrue(SettingsData().invertPitch)
+        assertTrue(PersistedProgress().settings.invertPitch)
+
         val original = PersistedProgress(
             arcadeHighScore = 42_500,
             arcadeBestRank = 5,
@@ -108,16 +111,31 @@ class SortieSimulationTest {
                 musicMode = MusicMode.AMIGA_CLASSIC,
                 hapticsEnabled = false,
                 defaultFlightMode = FlightMode.CLASSIC_AMIGA,
-                invertPitch = true,
+                invertPitch = false,
                 reducedMotion = true,
             ),
         )
         val encoded = SortieSaveCodec.encode(original)
         val decoded = SortieSaveCodec.decode(encoded)
         assertEquals(original, decoded)
+        assertFalse(decoded.settings.invertPitch)
+
+        val withInvertOn = original.copy(settings = original.settings.copy(invertPitch = true))
+        assertEquals(withInvertOn, SortieSaveCodec.decode(SortieSaveCodec.encode(withInvertOn)))
+
+        val missingInvertKey = SortieSaveCodec.decode("CF_SAVE_V1\narcadeHighScore=1000\n")
+        assertTrue(missingInvertKey.settings.invertPitch)
+        assertEquals(1000, missingInvertKey.arcadeHighScore)
+
+        val corruptInvertValue = SortieSaveCodec.decode("CF_SAVE_V1\ninvertPitch=invalid\n")
+        assertTrue(corruptInvertValue.settings.invertPitch)
+
+        val emptyFallback = SortieSaveCodec.decode("")
+        assertTrue(emptyFallback.settings.invertPitch)
 
         val fallback = SortieSaveCodec.decode("CORRUPTED_GARBAGE\narcadeHighScore=NaN")
         assertEquals(PersistedProgress(), fallback)
+        assertTrue(fallback.settings.invertPitch)
     }
 
     @Test
