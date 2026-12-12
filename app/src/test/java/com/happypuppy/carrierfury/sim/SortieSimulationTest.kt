@@ -152,4 +152,116 @@ class SortieSimulationTest {
         assertEquals(1f, rmSplash.contentScale, 0.001f)
         assertEquals(1f, rmSplash.contentAlpha, 0.001f)
     }
+
+    @Test
+    fun autoGearFullSortieTakeoffClimboutApproachAndDeckTrapInBothModes() {
+        val dt = 1f / 60f
+        for (mode in FlightMode.entries) {
+            val sim = SortieSimulation(seed = 19430604L)
+            sim.startNewCampaign(mode, startMissionIndex = 0)
+            sim.launchFromHangar(OrdnanceType.BOMBS)
+
+            assertTrue("Should start on deck with gear down ($mode)", sim.player.onDeck && sim.player.gearDown)
+
+            // 1. Takeoff and climbout until gear auto-retracts
+            var retractedTick = -1
+            for (tick in 1..420) {
+                val pitchIn = if (sim.player.onDeck || sim.player.pitchDeg < 22f) 0.7f else 0f
+                sim.stepFixed(dt, ControlInput(throttleDelta = 1f, pitchInput = pitchIn), invertPitch = false)
+                assertEquals("Should stay in PLAYING during climbout ($mode)", GamePhase.PLAYING, sim.phase)
+                if (!sim.player.onDeck && !sim.player.gearDown) {
+                    retractedTick = tick
+                    break
+                }
+            }
+            assertTrue("Gear should auto-retract during climbout ($mode)", retractedTick > 0)
+            assertFalse("Gear must be up after climbout ($mode)", sim.player.gearDown)
+            assertEquals(
+                "Exactly one GearToggled event expected on retraction ($mode)",
+                1,
+                sim.events.count { it is GameEvent.GearToggled },
+            )
+
+            // 2. Continue clear of carrier and establish inbound return approach
+            sim.events.clear()
+            for (tick in 1..180) {
+                if (sim.player.x >= 1050f) break
+                val pitchIn = when {
+                    sim.player.pitchDeg > 2f -> -0.5f
+                    sim.player.pitchDeg < -2f -> 0.5f
+                    else -> 0f
+                }
+                sim.stepFixed(dt, ControlInput(throttleDelta = 0.2f, pitchInput = pitchIn), invertPitch = false)
+            }
+            assertFalse("Gear must stay up away from carrier ($mode)", sim.player.gearDown)
+
+            // Flip westbound and descend smoothly into carrier approach envelope (above island tower)
+            sim.stepFixed(dt, ControlInput(flipPressed = true), invertPitch = false)
+            var deployedTick = -1
+            for (tick in 1..600) {
+                val targetY = 172f
+                val targetPitch = ((targetY - sim.player.y) * 0.25f).coerceIn(-10f, 10f)
+                val pitchIn = ((targetPitch - sim.player.pitchDeg) * 0.15f).coerceIn(-1f, 1f)
+                val throttleIn = ((0.23f - sim.player.throttle) * 4f).coerceIn(-1f, 1f)
+                sim.stepFixed(dt, ControlInput(throttleDelta = throttleIn, pitchInput = pitchIn), invertPitch = false)
+                assertEquals("Should remain PLAYING on approach ($mode)", GamePhase.PLAYING, sim.phase)
+                if (sim.player.gearDown) {
+                    deployedTick = tick
+                    break
+                }
+            }
+            assertTrue("Gear should auto-deploy on carrier approach ($mode)", deployedTick > 0)
+            assertTrue("Gear must be down on approach ($mode)", sim.player.gearDown)
+            assertEquals(
+                "Exactly one GearToggled event expected on approach deployment ($mode)",
+                1,
+                sim.events.count { it is GameEvent.GearToggled },
+            )
+
+            // 3. Fly overhead past carrier island, turn eastbound at stern, and trap in arresting-wire zone
+            sim.events.clear()
+            // Continue westbound until west of carrier stern (x < 95) while staying above island tower
+            for (tick in 1..600) {
+                if (sim.player.x <= 95f) break
+                val targetY = if (sim.player.x > 420f) 172f else 112f
+                val targetPitch = ((targetY - sim.player.y) * 0.22f).coerceIn(-8f, 8f)
+                val pitchIn = ((targetPitch - sim.player.pitchDeg) * 0.15f).coerceIn(-1f, 1f)
+                val throttleIn = ((0.23f - sim.player.throttle) * 4f).coerceIn(-1f, 1f)
+                sim.stepFixed(dt, ControlInput(throttleDelta = throttleIn, pitchInput = pitchIn), invertPitch = false)
+                assertEquals("Should remain PLAYING during downwind ($mode)", GamePhase.PLAYING, sim.phase)
+                assertTrue("Gear must stay down near carrier ($mode)", sim.player.gearDown)
+            }
+
+            // Flip eastbound toward arresting wires (180..360) and descend gently onto deck
+            if (sim.player.facingDir < 0) {
+                sim.stepFixed(dt, ControlInput(flipPressed = true), invertPitch = false)
+            }
+            for (tick in 1..480) {
+                if (sim.phase != GamePhase.PLAYING) break
+                val targetPitch = if (sim.player.x < WorldConstants.ARREST_ZONE_MIN_X + 5f) {
+                    val holdY = WorldConstants.CARRIER_DECK_Y + 10f
+                    ((holdY - sim.player.y) * 0.25f).coerceIn(-6f, 6f)
+                } else {
+                    -8f
+                }
+                val pitchIn = ((targetPitch - sim.player.pitchDeg) * 0.25f).coerceIn(-1f, 1f)
+                val throttleIn = ((0.22f - sim.player.throttle) * 4f).coerceIn(-1f, 1f)
+                sim.stepFixed(dt, ControlInput(throttleDelta = throttleIn, pitchInput = pitchIn), invertPitch = false)
+            }
+
+            assertEquals("Clean approach must trap into HANGAR ($mode): events=${sim.events}", GamePhase.HANGAR, sim.phase)
+            assertEquals("No lives should be lost on clean trap ($mode): events=${sim.events}", WorldConstants.INITIAL_LIVES, sim.lives)
+            assertTrue("Player must be on deck after trap ($mode)", sim.player.onDeck)
+            assertTrue("Gear must remain down after trap ($mode)", sim.player.gearDown)
+            assertTrue(
+                "ArrestorTrapped event must fire on trap ($mode)",
+                sim.events.any { it is GameEvent.ArrestorTrapped },
+            )
+            assertEquals(
+                "No spurious GearToggled events during final approach/trap ($mode)",
+                0,
+                sim.events.count { it is GameEvent.GearToggled },
+            )
+        }
+    }
 }

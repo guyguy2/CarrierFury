@@ -482,7 +482,6 @@ class SortieRenderer(private val sprites: SortieSprites) {
         if (sim.phase == GamePhase.PLAYING && hud.lsoGuidance != LsoGuidance.NONE) {
             val lsoColor = when (hud.lsoGuidance) {
                 LsoGuidance.ON_GLIDE -> GameUiPalette.ACCENT_SUCCESS
-                LsoGuidance.GEAR_UP -> GameUiPalette.ACCENT_DANGER
                 else -> GameUiPalette.ACCENT_WARN
             }
             shapes.color = lsoColor
@@ -543,7 +542,6 @@ class SortieRenderer(private val sprites: SortieSprites) {
         } else if (hud.lsoGuidance != LsoGuidance.NONE && sim.phase == GamePhase.PLAYING) {
             val col = when (hud.lsoGuidance) {
                 LsoGuidance.ON_GLIDE -> GameUiPalette.ACCENT_SUCCESS
-                LsoGuidance.GEAR_UP -> GameUiPalette.ACCENT_DANGER
                 else -> GameUiPalette.ACCENT_WARN
             }
             GameUiPrimitives.drawCenteredText(

@@ -13,7 +13,6 @@ import com.badlogic.gdx.utils.viewport.Viewport
 import com.happypuppy.carrierfury.sim.ControlInput
 import com.happypuppy.carrierfury.sim.GamePhase
 import com.happypuppy.carrierfury.sim.HudSnapshot
-import com.happypuppy.carrierfury.sim.LsoGuidance
 import com.happypuppy.carrierfury.ui.ActiveSheet
 import com.happypuppy.carrierfury.ui.GameUiPalette
 import com.happypuppy.carrierfury.ui.GameUiPrimitives
@@ -21,7 +20,7 @@ import com.happypuppy.carrierfury.ui.SortieHudAndModals
 import kotlin.math.sqrt
 
 /**
- * Pointer-isolated multi-touch flight stick + FLIP + MG + ORD + GEAR controls
+ * Pointer-isolated multi-touch flight stick + FLIP + MG + ORD controls
  * plus hardware keyboard bindings and strict modal input consumption.
  */
 class SortieInputController(
@@ -41,7 +40,6 @@ class SortieInputController(
     private var flipPointerId = -1
     private var mgPointerId = -1
     private var ordPointerId = -1
-    private var gearPointerId = -1
 
     private var stickKnobX = 0f
     private var stickKnobY = 0f
@@ -61,7 +59,6 @@ class SortieInputController(
 
     private val mgRadius = 42f
     private val ordRadius = 40f
-    private val gearRadius = 32f
 
     private val stickRingColor = Color(0.13f, 0.83f, 0.93f, 0.35f)
     private val controlFillColor = Color(0.067f, 0.094f, 0.173f, 0.72f)
@@ -81,15 +78,12 @@ class SortieInputController(
     private fun mgCenterY(): Float = 98f
     private fun ordCenterX(): Float = worldW - 160f
     private fun ordCenterY(): Float = 86f
-    private fun gearCenterX(): Float = worldW - 74f
-    private fun gearCenterY(): Float = 186f
 
     fun clearActivePointers() {
         stickPointerId = -1
         flipPointerId = -1
         mgPointerId = -1
         ordPointerId = -1
-        gearPointerId = -1
         stickKnobX = stickCenterX
         stickKnobY = stickCenterY
         stickAxisX = 0f
@@ -99,7 +93,6 @@ class SortieInputController(
         controlState.firingMg = false
         controlState.fireOrdnancePressed = false
         controlState.flipPressed = false
-        controlState.gearTogglePressed = false
     }
 
     fun buildFrameInput(phase: GamePhase): ControlInput {
@@ -173,13 +166,6 @@ class SortieInputController(
             return true
         }
 
-        // GEAR toggle button
-        if (gearPointerId < 0 && dist(wx, wy, gearCenterX(), gearCenterY()) <= gearRadius + 10f) {
-            gearPointerId = pointer
-            controlState.gearTogglePressed = true
-            return true
-        }
-
         return true
     }
 
@@ -207,7 +193,6 @@ class SortieInputController(
                 controlState.firingMg = false
             }
             ordPointerId -> ordPointerId = -1
-            gearPointerId -> gearPointerId = -1
         }
         return true
     }
@@ -232,10 +217,6 @@ class SortieInputController(
             Input.Keys.X,
             Input.Keys.ENTER -> {
                 controlState.fireOrdnancePressed = true
-                return true
-            }
-            Input.Keys.G -> {
-                controlState.gearTogglePressed = true
                 return true
             }
         }
@@ -322,15 +303,6 @@ class SortieInputController(
         shapes.color = if (ordPointerId >= 0) controlPressedColor else controlFillColor
         shapes.circle(ox, oy, ordRadius - 5.5f, 24)
 
-        // GEAR toggle button (highlighted cyan near carrier)
-        val gx = gearCenterX()
-        val gy = gearCenterY()
-        val gearHighlight = hud.lsoGuidance != LsoGuidance.NONE || hud.gearDown
-        shapes.color = if (gearHighlight) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.BORDER_SUBTLE
-        shapes.circle(gx, gy, gearRadius, 20)
-        shapes.color = if (gearPointerId >= 0) controlPressedColor else controlFillColor
-        shapes.circle(gx, gy, gearRadius - 3f, 20)
-
         shapes.end()
 
         batch.begin()
@@ -339,11 +311,6 @@ class SortieInputController(
         GameUiPrimitives.drawCenteredText(batch, font, layout, "${hud.mgAmmo}", mgx, mgy - 12f, 0.36f, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, hud.selectedOrdnance.shortCode, ox, oy + 9f, 0.42f, GameUiPalette.ACCENT_DANGER)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "x${hud.ordnanceCount}", ox, oy - 12f, 0.42f, GameUiPalette.TEXT_PRIMARY)
-        val gearColor = if (hud.gearDown) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.TEXT_SECONDARY
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "GEAR", gx, gy + 8f, 0.34f, gearColor)
-        GameUiPrimitives.drawCenteredText(
-            batch, font, layout, if (hud.gearDown) "DN" else "UP", gx, gy - 9f, 0.38f, gearColor,
-        )
         batch.end()
     }
 

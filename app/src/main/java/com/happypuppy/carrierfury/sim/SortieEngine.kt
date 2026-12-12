@@ -29,7 +29,6 @@ class SortieEngine(
                 // Edge-triggered one-shot inputs only apply on the first substep
                 input.flipPressed = false
                 input.fireOrdnancePressed = false
-                input.gearTogglePressed = false
                 accumulator -= STEP
                 substeps++
             }
@@ -40,7 +39,6 @@ class SortieEngine(
             accumulator = 0f
             input.flipPressed = false
             input.fireOrdnancePressed = false
-            input.gearTogglePressed = false
         }
 
         updateCamera(dt, viewportWorldWidth)

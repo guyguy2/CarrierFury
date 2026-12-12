@@ -52,26 +52,177 @@ class CarrierDeckAndHangarTest {
     }
 
     @Test
-    fun arcadeAssistAutoDeploysGearAndShowsLsoGlideCue() {
-        val player = PlayerState(
-            x = 580f,
-            y = 140f,
-            speed = 135f,
-            pitchDeg = -4f,
-            onDeck = false,
-            gearDown = false,
-        )
-        val events = mutableListOf<GameEvent>()
-        val lso = CarrierDeckSystem.updateGearAssistAndLso(player, FlightMode.ARCADE_ASSIST, false, events)
+    fun gearStaysDownOnCarrierDeckAndLsoIsNone() {
+        for (mode in FlightMode.entries) {
+            val player = PlayerState(
+                x = WorldConstants.SPAWN_DECK_X,
+                y = WorldConstants.CARRIER_DECK_Y,
+                onDeck = true,
+                gearDown = false,
+            )
+            val events = mutableListOf<GameEvent>()
+            val lso = CarrierDeckSystem.updateAutoGearAndLso(player, mode, events)
 
-        assertTrue("Arcade Assist must extend gear near carrier", player.gearDown)
-        assertEquals(LsoGuidance.ON_GLIDE, lso)
+            assertTrue("Gear must remain down on carrier deck in $mode", player.gearDown)
+            assertEquals(LsoGuidance.NONE, lso)
+            assertTrue("No GearToggled event expected while resting on deck", events.isEmpty())
+        }
     }
 
     @Test
-    fun classicAmigaRequiresManualGearAndStricterLandingEnvelope() {
+    fun takeoffAutoRetractsGearOnClimbAltitudeInBothModes() {
+        for (mode in FlightMode.entries) {
+            val player = PlayerState(
+                x = WorldConstants.CARRIER_CENTER_X + 180f,
+                y = CarrierDeckSystem.GEAR_RETRACT_MIN_Y,
+                speed = 160f,
+                pitchDeg = 12f,
+                onDeck = false,
+                gearDown = true,
+            )
+            val events = mutableListOf<GameEvent>()
+            val lso = CarrierDeckSystem.updateAutoGearAndLso(player, mode, events)
+
+            assertFalse("Gear must auto-retract at climb altitude in $mode", player.gearDown)
+            assertEquals(LsoGuidance.NONE, lso)
+            assertEquals(1, events.count { it is GameEvent.GearToggled })
+
+            // Subsequent frame at same position must not re-emit GearToggled
+            events.clear()
+            CarrierDeckSystem.updateAutoGearAndLso(player, mode, events)
+            assertFalse(player.gearDown)
+            assertEquals(0, events.count { it is GameEvent.GearToggled })
+        }
+    }
+
+    @Test
+    fun takeoffAutoRetractsGearOnLowAltitudeDepartureInBothModes() {
+        for (mode in FlightMode.entries) {
+            val player = PlayerState(
+                x = WorldConstants.CARRIER_CENTER_X + CarrierDeckSystem.GEAR_RETRACT_MIN_DIST,
+                y = 130f,
+                speed = 175f,
+                pitchDeg = 0f,
+                onDeck = false,
+                gearDown = true,
+            )
+            val events = mutableListOf<GameEvent>()
+            val lso = CarrierDeckSystem.updateAutoGearAndLso(player, mode, events)
+
+            assertFalse("Gear must auto-retract on low-altitude departure in $mode", player.gearDown)
+            assertEquals(LsoGuidance.NONE, lso)
+            assertEquals(1, events.count { it is GameEvent.GearToggled })
+
+            events.clear()
+            CarrierDeckSystem.updateAutoGearAndLso(player, mode, events)
+            assertFalse(player.gearDown)
+            assertEquals(0, events.count { it is GameEvent.GearToggled })
+        }
+    }
+
+    @Test
+    fun carrierApproachAutoDeploysGearAndReturnsAccurateLsoInBothModes() {
+        for (mode in FlightMode.entries) {
+            val player = PlayerState(
+                x = WorldConstants.CARRIER_CENTER_X + 245f,
+                y = 140f,
+                speed = 135f,
+                pitchDeg = -4f,
+                onDeck = false,
+                gearDown = false,
+            )
+            val events = mutableListOf<GameEvent>()
+            val lso = CarrierDeckSystem.updateAutoGearAndLso(player, mode, events)
+
+            assertTrue("Gear must auto-deploy on carrier approach in $mode", player.gearDown)
+            assertEquals(LsoGuidance.ON_GLIDE, lso)
+            assertEquals(1, events.count { it is GameEvent.GearToggled })
+
+            // Subsequent call inside deploy envelope must not re-emit GearToggled
+            events.clear()
+            assertEquals(LsoGuidance.ON_GLIDE, CarrierDeckSystem.updateAutoGearAndLso(player, mode, events))
+            assertEquals(0, events.count { it is GameEvent.GearToggled })
+
+            // Verify TOO_FAST, NOSE_STEEP, and TOO_HIGH LSO cues
+            player.speed = 180f
+            assertEquals(LsoGuidance.TOO_FAST, CarrierDeckSystem.updateAutoGearAndLso(player, mode, events))
+
+            player.speed = 135f
+            player.pitchDeg = -22f
+            assertEquals(LsoGuidance.NOSE_STEEP, CarrierDeckSystem.updateAutoGearAndLso(player, mode, events))
+
+            player.pitchDeg = -4f
+            player.y = 175f
+            assertEquals(LsoGuidance.TOO_HIGH, CarrierDeckSystem.updateAutoGearAndLso(player, mode, events))
+        }
+    }
+
+    @Test
+    fun autoGearHysteresisBandPreventsOscillationInBothModes() {
+        for (mode in FlightMode.entries) {
+            // 1. Retracted plane hovering in horizontal hysteresis band (521..619) stays retracted
+            val retractedHoriz = PlayerState(
+                x = WorldConstants.CARRIER_CENTER_X + 570f,
+                y = 140f,
+                speed = 140f,
+                onDeck = false,
+                gearDown = false,
+            )
+            val events = mutableListOf<GameEvent>()
+            repeat(5) {
+                CarrierDeckSystem.updateAutoGearAndLso(retractedHoriz, mode, events)
+            }
+            assertFalse("Retracted gear must not deploy in horizontal hysteresis band ($mode)", retractedHoriz.gearDown)
+            assertEquals(0, events.count { it is GameEvent.GearToggled })
+
+            // 2. Retracted plane hovering in vertical hysteresis band (181..214) stays retracted
+            val retractedVert = PlayerState(
+                x = WorldConstants.CARRIER_CENTER_X + 200f,
+                y = 198f,
+                speed = 140f,
+                onDeck = false,
+                gearDown = false,
+            )
+            repeat(5) {
+                CarrierDeckSystem.updateAutoGearAndLso(retractedVert, mode, events)
+            }
+            assertFalse("Retracted gear must not deploy in vertical hysteresis band ($mode)", retractedVert.gearDown)
+            assertEquals(0, events.count { it is GameEvent.GearToggled })
+
+            // 3. Deployed plane staying in horizontal hysteresis band (521..619) stays deployed
+            val deployedHoriz = PlayerState(
+                x = WorldConstants.CARRIER_CENTER_X + 570f,
+                y = 140f,
+                speed = 140f,
+                onDeck = false,
+                gearDown = true,
+            )
+            repeat(5) {
+                CarrierDeckSystem.updateAutoGearAndLso(deployedHoriz, mode, events)
+            }
+            assertTrue("Deployed gear must not retract in horizontal hysteresis band ($mode)", deployedHoriz.gearDown)
+            assertEquals(0, events.count { it is GameEvent.GearToggled })
+
+            // 4. Deployed plane staying in vertical hysteresis band (181..214) stays deployed
+            val deployedVert = PlayerState(
+                x = WorldConstants.CARRIER_CENTER_X + 200f,
+                y = 198f,
+                speed = 140f,
+                onDeck = false,
+                gearDown = true,
+            )
+            repeat(5) {
+                CarrierDeckSystem.updateAutoGearAndLso(deployedVert, mode, events)
+            }
+            assertTrue("Deployed gear must not retract in vertical hysteresis band ($mode)", deployedVert.gearDown)
+            assertEquals(0, events.count { it is GameEvent.GearToggled })
+        }
+    }
+
+    @Test
+    fun classicAmigaEnforcesStricterArrestZoneAndLandingEnvelope() {
         val hotApproachArcade = PlayerState(
-            x = 400f,
+            x = 400f, // outside Classic arrest zone (180..360) but on deck (140..540)
             y = WorldConstants.CARRIER_DECK_Y + 2f,
             vy = -95f,
             speed = 158f,
@@ -89,23 +240,45 @@ class CarrierDeckAndHangarTest {
 
         assertEquals(CarrierDeckSystem.DeckOutcome.TRAPPED, arcadeOutcome)
         assertEquals(CarrierDeckSystem.DeckOutcome.CRASHED, classicOutcome)
+        assertTrue(classicEvents.any { it is GameEvent.PlayerCrash })
     }
 
     @Test
-    fun landingGearUpOnDeckTriggersCrash() {
-        val player = PlayerState(
+    fun classicAmigaTrapsCleanlyInsideArrestZoneAndCrashesOutsideIt() {
+        val cleanClassic = PlayerState(
             x = 260f,
             y = WorldConstants.CARRIER_DECK_Y + 1f,
             vy = -40f,
-            speed = 120f,
-            pitchDeg = 0f,
+            speed = 125f,
+            pitchDeg = -2f,
             onDeck = false,
-            gearDown = false,
+            gearDown = true,
         )
-        val events = mutableListOf<GameEvent>()
-        val outcome = CarrierDeckSystem.checkDeckInteraction(player, FlightMode.CLASSIC_AMIGA, events)
-        assertEquals(CarrierDeckSystem.DeckOutcome.CRASHED, outcome)
-        assertTrue(events.any { it is GameEvent.PlayerCrash })
+        val trapEvents = mutableListOf<GameEvent>()
+        assertEquals(
+            CarrierDeckSystem.DeckOutcome.TRAPPED,
+            CarrierDeckSystem.checkDeckInteraction(cleanClassic, FlightMode.CLASSIC_AMIGA, trapEvents),
+        )
+        assertTrue(cleanClassic.onDeck)
+        assertTrue(cleanClassic.gearDown)
+        assertTrue(trapEvents.any { it is GameEvent.ArrestorTrapped })
+
+        // Same clean speed/pitch/sink but outside Classic arresting-wire zone crashes
+        val outsideZone = PlayerState(
+            x = 420f,
+            y = WorldConstants.CARRIER_DECK_Y + 1f,
+            vy = -40f,
+            speed = 125f,
+            pitchDeg = -2f,
+            onDeck = false,
+            gearDown = true,
+        )
+        val crashEvents = mutableListOf<GameEvent>()
+        assertEquals(
+            CarrierDeckSystem.DeckOutcome.CRASHED,
+            CarrierDeckSystem.checkDeckInteraction(outsideZone, FlightMode.CLASSIC_AMIGA, crashEvents),
+        )
+        assertTrue(crashEvents.any { it is GameEvent.PlayerCrash })
     }
 
     @Test

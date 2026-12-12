@@ -3,11 +3,16 @@ package com.happypuppy.carrierfury.sim
 import kotlin.math.abs
 
 /**
- * USS Dauntless flight deck operations: auto-gear (Arcade Assist), LSO glide-slope cue,
+ * USS Dauntless flight deck operations: automatic landing gear (both modes), LSO glide-slope cue,
  * arresting-wire landing envelopes (Arcade Assist vs Classic Amiga), island bridge collision,
  * and Hangar replenishment.
  */
 object CarrierDeckSystem {
+
+    const val GEAR_DEPLOY_MAX_DIST = 520f
+    const val GEAR_DEPLOY_MAX_Y = 180f
+    const val GEAR_RETRACT_MIN_DIST = 620f
+    const val GEAR_RETRACT_MIN_Y = 215f
 
     enum class DeckOutcome {
         NONE,
@@ -16,25 +21,31 @@ object CarrierDeckSystem {
         CRASHED,
     }
 
-    fun updateGearAssistAndLso(
+    fun updateAutoGearAndLso(
         player: PlayerState,
         mode: FlightMode,
-        gearTogglePressed: Boolean,
         events: MutableList<GameEvent>,
     ): LsoGuidance {
-        if (gearTogglePressed && !player.onDeck) {
-            player.gearDown = !player.gearDown
-            events += GameEvent.GearToggled
+        if (player.onDeck) {
+            player.gearDown = true
+            return LsoGuidance.NONE
         }
 
         val distToCarrier = abs(player.x - WorldConstants.CARRIER_CENTER_X)
-        val nearApproach = !player.onDeck && distToCarrier <= 520f && player.y <= 210f
 
-        if (mode == FlightMode.ARCADE_ASSIST && nearApproach && player.y <= 180f && !player.gearDown) {
-            player.gearDown = true
-            events += GameEvent.GearToggled
+        if (!player.gearDown) {
+            if (distToCarrier <= GEAR_DEPLOY_MAX_DIST && player.y <= GEAR_DEPLOY_MAX_Y) {
+                player.gearDown = true
+                events += GameEvent.GearToggled
+            }
+        } else {
+            if (distToCarrier >= GEAR_RETRACT_MIN_DIST || player.y >= GEAR_RETRACT_MIN_Y) {
+                player.gearDown = false
+                events += GameEvent.GearToggled
+            }
         }
 
+        val nearApproach = distToCarrier <= GEAR_DEPLOY_MAX_DIST && player.y <= 210f
         if (!nearApproach) return LsoGuidance.NONE
 
         val maxSpeed = if (mode == FlightMode.ARCADE_ASSIST) 165f else 145f
@@ -42,7 +53,6 @@ object CarrierDeckSystem {
         val maxPitch = if (mode == FlightMode.ARCADE_ASSIST) 15f else 10f
 
         return when {
-            !player.gearDown -> LsoGuidance.GEAR_UP
             player.speed > maxSpeed -> LsoGuidance.TOO_FAST
             player.pitchDeg < minPitch || player.pitchDeg > maxPitch -> LsoGuidance.NOSE_STEEP
             player.y > 165f -> LsoGuidance.TOO_HIGH
@@ -82,13 +92,6 @@ object CarrierDeckSystem {
                 true
             } else {
                 player.x in WorldConstants.ARREST_ZONE_MIN_X..WorldConstants.ARREST_ZONE_MAX_X
-            }
-
-            if (!player.gearDown) {
-                events += GameEvent.ExplosionLarge(player.x, WorldConstants.CARRIER_DECK_Y)
-                events += GameEvent.PlayerCrash
-                events += GameEvent.BannerCue("GEAR UP DECK CRASH!", isWarning = true)
-                return DeckOutcome.CRASHED
             }
 
             val speedOk = player.speed <= maxSpeed

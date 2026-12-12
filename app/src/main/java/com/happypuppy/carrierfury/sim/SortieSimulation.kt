@@ -212,10 +212,9 @@ class SortieSimulation(
             events = events,
         )
 
-        lsoGuidance = CarrierDeckSystem.updateGearAssistAndLso(
+        lsoGuidance = CarrierDeckSystem.updateAutoGearAndLso(
             player = player,
             mode = flightMode,
-            gearTogglePressed = input.gearTogglePressed,
             events = events,
         )
 

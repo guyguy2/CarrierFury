@@ -143,7 +143,6 @@ enum class LsoGuidance(val label: String) {
     TOO_FAST("LSO: TOO FAST"),
     TOO_HIGH("LSO: TOO HIGH"),
     NOSE_STEEP("LSO: LEVEL NOSE"),
-    GEAR_UP("LSO: GEAR UP!"),
 }
 
 sealed interface GameEvent {
@@ -205,7 +204,6 @@ data class ControlInput(
     var firingMg: Boolean = false,
     var fireOrdnancePressed: Boolean = false,
     var flipPressed: Boolean = false,
-    var gearTogglePressed: Boolean = false,
 )
 
 data class PlayerState(

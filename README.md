@@ -15,8 +15,9 @@
 ## Features & Classic Heritage
 
 - **Two Flight Modes (`ARCADE ASSIST` vs `CLASSIC AMIGA`):**
-  - `ARCADE ASSIST` (Recommended Default): Automatic gear extension near *USS Dauntless*, green/amber/red LSO glide-slope chevrons, dotted ballistic bomb-sight pip, gentler stall recovery, and forgiving arresting-wire tolerances.
-  - `CLASSIC AMIGA`: Manual `GEAR` toggling, stricter arresting-wire landing envelope, sharp nose-drop stalls, `+20%` fuel burn, and an independent persisted Classic high score.
+  - `ARCADE ASSIST` (Recommended Default): Green/amber LSO glide-slope chevrons, dotted ballistic bomb-sight pip, gentler stall recovery, and forgiving full-deck arresting-wire tolerances.
+  - `CLASSIC AMIGA`: Stricter arresting-wire landing zone and speed/pitch tolerances, no bomb-sight pip, sharp nose-drop stalls, `+20%` fuel burn, and an independent persisted Classic high score.
+  - Landing gear is automatic in both flight modes: gear retracts after carrier climbout/departure and extends automatically on carrier approach.
 - **Aero-Arcade Flight & Mid-Air `FLIP`:** Climb/dive energy physics (`V_MIN = 70 u/s` to `V_MAX = 310 u/s`), `0.38 s` mid-air `FLIP` turnaround for back-and-forth dogfights, and cloud concealment (`y = 430..480`) that halves enemy AA/flak accuracy.
 - **Hangar Loadout & Specialized Ordnance:** Land back on *USS Dauntless* to refill Fuel (`100%`), Oil (`100%`), Hull (`100%`), and Machine Guns (`600 rds`), then select **`15x 100-lb Bombs`**, **`8x 5-inch Rockets`** (armor-piercing against Concrete Bunkers & Heavy Flak), or **`1x Mark-13 Torpedo`** (requires low-altitude level release at `<= 155` alt or shatters on water).
 - **Fuel, Oil Pressure & Carrier Defense:** Enemy hits cause oil leaks and smoke trails leading to engine seizure if left unrepaired. Intercept incoming **Kate Torpedo Bombers** (or strafe their live torpedoes in the water) before 3 hits sink *USS Dauntless*.
@@ -30,8 +31,7 @@
   - `FLIP`: `0.38 s` mid-air direction reversal.
   - `MG`: Hold for continuous .50-cal machine-gun fire.
   - `ORD`: Tap to drop/fire selected Bomb, Rocket, or Torpedo.
-  - `GEAR`: Toggle landing gear `UP` / `DN`.
-- **Hardware Keyboard:** `W/S` or `Up/Down` pitch, `A/D` or `Left/Right` throttle, `F` / `Shift` flip, `Space` / `Z` machine guns, `X` / `Enter` ordnance, `G` gear, `P` / `Esc` / `Back` pause/resume.
+- **Hardware Keyboard:** `W/S` or `Up/Down` pitch, `A/D` or `Left/Right` throttle, `F` / `Shift` flip, `Space` / `Z` machine guns, `X` / `Enter` ordnance, `P` / `Esc` / `Back` pause/resume.
 
 ## Project Structure
 

@@ -515,7 +515,7 @@ class SortieHudAndModals(
         val ax = arcadeCardRect.x + arcadeCardRect.w * 0.5f
         GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "ARCADE ASSIST", ax, arcadeCardRect.y + 140f, 0.50f, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "Recommended Default", ax, arcadeCardRect.y + 114f, 0.34f, GameUiPalette.ACCENT_SUCCESS)
-        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "Auto-Gear + LSO Glide Cue", ax, arcadeCardRect.y + 88f, 0.34f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "Wide Arrest + LSO Glide Cue", ax, arcadeCardRect.y + 88f, 0.34f, GameUiPalette.TEXT_SECONDARY)
         GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "Bomb-Sight Pip + Stall Help", ax, arcadeCardRect.y + 66f, 0.34f, GameUiPalette.TEXT_SECONDARY)
         GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "BEST: ${progress.arcadeHighScore} (${progress.bestRankFor(FlightMode.ARCADE_ASSIST).shortTitle})", ax, arcadeCardRect.y + 26f, 0.36f, GameUiPalette.TEXT_PRIMARY)
 
@@ -523,7 +523,7 @@ class SortieHudAndModals(
         val kx = classicCardRect.x + classicCardRect.w * 0.5f
         GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "CLASSIC AMIGA", kx, classicCardRect.y + 140f, 0.50f, GameUiPalette.ACCENT_WARN)
         GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "1990 Hardcore Envelope", kx, classicCardRect.y + 114f, 0.34f, GameUiPalette.ACCENT_WARN)
-        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "Manual Gear + Arrest Zone", kx, classicCardRect.y + 88f, 0.34f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "Strict Arrest + No Bomb Pip", kx, classicCardRect.y + 88f, 0.34f, GameUiPalette.TEXT_SECONDARY)
         GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "Sharp Stall + +20% Fuel Burn", kx, classicCardRect.y + 66f, 0.34f, GameUiPalette.TEXT_SECONDARY)
         GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "BEST: ${progress.classicHighScore} (${progress.bestRankFor(FlightMode.CLASSIC_AMIGA).shortTitle})", kx, classicCardRect.y + 26f, 0.36f, GameUiPalette.TEXT_PRIMARY)
 
