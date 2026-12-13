@@ -4,19 +4,43 @@ package com.happypuppy.carrierfury.sim
  * Fuel management, oil pressure leaks & engine seizure, hull integrity, and carrier damage.
  */
 object DamageAndResources {
-    const val BASE_FUEL_BURN_LOW = 1.0f    // % per second at low throttle
-    const val BASE_FUEL_BURN_HIGH = 1.6f   // % per second at full throttle
+    const val BASE_FUEL_BURN_LOW = 0.48f    // % per second at low throttle (4,800u theater)
+    const val BASE_FUEL_BURN_HIGH = 0.96f   // % per second at full throttle (4,800u theater)
     const val CLASSIC_FUEL_MULTIPLIER = 1.2f
+    const val REFERENCE_THEATER_WIDTH = 4800f
+    const val THEATER_ENDURANCE_FACTOR = 0.40f
+    const val LOW_FUEL_WARN_THRESHOLD = 25f
+    const val LOW_FUEL_REWARN_INTERVAL_SEC = 6.0f
+    const val LOW_FUEL_BANNER_TEXT = "LOW FUEL - LAND ON CARRIER TO REFUEL"
+    const val EMPTY_FUEL_BANNER_TEXT = "FUEL EMPTY - GLIDE TO CARRIER!"
 
     const val LIGHT_OIL_LEAK_PER_SEC = 1.8f
     const val HEAVY_OIL_LEAK_PER_SEC = 4.2f
     const val CARRIER_TORPEDO_DAMAGE = 34f
+
+    fun theaterFuelScale(worldWidth: Float): Float {
+        val extraWidthRatio = ((worldWidth - REFERENCE_THEATER_WIDTH) / REFERENCE_THEATER_WIDTH)
+            .coerceIn(0f, 1.5f)
+        return 1f / (1f + THEATER_ENDURANCE_FACTOR * extraWidthRatio)
+    }
+
+    fun fuelBurnRatePerSec(
+        throttle: Float,
+        mode: FlightMode,
+        worldWidth: Float = REFERENCE_THEATER_WIDTH,
+    ): Float {
+        val clampedThrottle = throttle.coerceIn(0f, 1f)
+        val modeScale = if (mode == FlightMode.CLASSIC_AMIGA) CLASSIC_FUEL_MULTIPLIER else 1.0f
+        val baseBurn = BASE_FUEL_BURN_LOW + (BASE_FUEL_BURN_HIGH - BASE_FUEL_BURN_LOW) * clampedThrottle
+        return baseBurn * modeScale * theaterFuelScale(worldWidth)
+    }
 
     fun stepResources(
         player: PlayerState,
         mode: FlightMode,
         dt: Float,
         events: MutableList<GameEvent>,
+        worldWidth: Float = REFERENCE_THEATER_WIDTH,
     ) {
         if (player.invulnTimer > 0f) {
             player.invulnTimer = (player.invulnTimer - dt).coerceAtLeast(0f)
@@ -33,18 +57,23 @@ object DamageAndResources {
 
         if (player.onDeck) return
 
-        // Continuous fuel burn
+        // Continuous theater-aware fuel burn
         if (player.fuel > 0f) {
-            val modeScale = if (mode == FlightMode.CLASSIC_AMIGA) CLASSIC_FUEL_MULTIPLIER else 1.0f
-            val burnRate = (BASE_FUEL_BURN_LOW + (BASE_FUEL_BURN_HIGH - BASE_FUEL_BURN_LOW) * player.throttle) * modeScale
+            val burnRate = fuelBurnRatePerSec(player.throttle, mode, worldWidth)
             val prevFuel = player.fuel
             player.fuel = (player.fuel - burnRate * dt).coerceAtLeast(0f)
             if (prevFuel > 0f && player.fuel <= 0f) {
+                player.fuelWarnTimer = LOW_FUEL_REWARN_INTERVAL_SEC
                 events += GameEvent.FuelLowChirp
-                events += GameEvent.BannerCue("FUEL EMPTY - GLIDE TO CARRIER!", isWarning = true)
-            } else if (player.fuel in 0.1f..20f && player.fuelWarnTimer <= 0f) {
-                player.fuelWarnTimer = 3.0f
+                events += GameEvent.BannerCue(EMPTY_FUEL_BANNER_TEXT, isWarning = true)
+            } else if (prevFuel > LOW_FUEL_WARN_THRESHOLD && player.fuel <= LOW_FUEL_WARN_THRESHOLD) {
+                player.fuelWarnTimer = LOW_FUEL_REWARN_INTERVAL_SEC
                 events += GameEvent.FuelLowChirp
+                events += GameEvent.BannerCue(LOW_FUEL_BANNER_TEXT, isWarning = true)
+            } else if (player.fuel in 0.1f..LOW_FUEL_WARN_THRESHOLD && player.fuelWarnTimer <= 0f) {
+                player.fuelWarnTimer = LOW_FUEL_REWARN_INTERVAL_SEC
+                events += GameEvent.FuelLowChirp
+                events += GameEvent.BannerCue(LOW_FUEL_BANNER_TEXT, isWarning = true)
             }
         }
 

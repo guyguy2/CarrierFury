@@ -306,6 +306,70 @@ class CarrierDeckAndHangarTest {
     }
 
     @Test
+    fun wireTrapImmediatelyRefuelsRepairsRearmsAndUpdatesHudSummary() {
+        for (mode in FlightMode.entries) {
+            val sim = SortieSimulation(seed = 19430604L)
+            sim.startNewCampaign(mode, startMissionIndex = 0)
+            sim.launchFromHangar(OrdnanceType.ROCKETS)
+
+            sim.player.onDeck = false
+            sim.player.x = 260f
+            sim.player.y = WorldConstants.CARRIER_DECK_Y + 2f
+            sim.player.vy = -35f
+            sim.player.speed = 120f
+            sim.player.pitchDeg = -2f
+            sim.player.gearDown = true
+            sim.player.fuel = 14.5f
+            sim.player.oilPressure = 28.5f
+            sim.player.oilLeakRate = 4.2f
+            sim.player.engineSeized = true
+            sim.player.hullHp = 1
+            sim.player.mgAmmo = 85
+            sim.player.ordnanceCount = 0
+            sim.events.clear()
+
+            sim.stepFixed(1f / 60f, ControlInput(), invertPitch = false)
+
+            assertEquals("Wire trap must enter HANGAR ($mode)", GamePhase.HANGAR, sim.phase)
+            assertTrue("Player must be on deck after trap ($mode)", sim.player.onDeck)
+            assertEquals("Fuel must refill immediately on trap ($mode)", 100f, sim.player.fuel, 0.01f)
+            assertEquals("Oil must refill immediately on trap ($mode)", 100f, sim.player.oilPressure, 0.01f)
+            assertEquals("Oil leak must be repaired immediately on trap ($mode)", 0f, sim.player.oilLeakRate, 0.01f)
+            assertFalse("Engine seizure must clear on trap ($mode)", sim.player.engineSeized)
+            assertEquals("Hull must repair immediately on trap ($mode)", WorldConstants.PLAYER_MAX_HULL_HP, sim.player.hullHp)
+            assertEquals("MG ammo must rearm immediately on trap ($mode)", WorldConstants.INITIAL_MG_AMMO, sim.player.mgAmmo)
+            assertEquals("Ordnance must rearm immediately on trap ($mode)", OrdnanceType.ROCKETS.capacity, sim.player.ordnanceCount)
+            assertTrue(
+                "Trap must emit refueled/repaired banner ($mode)",
+                sim.events.any {
+                    it is GameEvent.BannerCue &&
+                        it.message == CarrierDeckSystem.TRAP_REFUEL_BANNER_TEXT &&
+                        !it.isWarning
+                },
+            )
+
+            val hud = sim.buildHudSnapshot(camCenterX = 480f, halfViewportW = 480f)
+            assertEquals(100, hud.fuelPercent)
+            assertEquals(100, hud.oilPercent)
+            assertFalse("lowFuelAlert must clear immediately on trap ($mode)", hud.lowFuelAlert)
+            assertEquals(0, hud.carrierReturnDir)
+            val summary = hud.lastTrapSummary
+            assertTrue("Trap summary must be populated for Hangar confirmation ($mode)", summary != null)
+            assertEquals(14, summary!!.fuelBeforePercent)
+            assertEquals(28, summary.oilBeforePercent)
+            assertEquals(1, summary.hullBeforeHp)
+            assertEquals(85, summary.mgBeforeAmmo)
+
+            // Launching from Hangar clears trap summary and selects requested ordnance
+            sim.launchFromHangar(OrdnanceType.TORPEDO)
+            assertEquals(GamePhase.PLAYING, sim.phase)
+            assertEquals(null, sim.lastTrapSummary)
+            assertEquals(OrdnanceType.TORPEDO, sim.player.selectedOrdnance)
+            assertEquals(1, sim.player.ordnanceCount)
+        }
+    }
+
+    @Test
     fun collidingWithCarrierTowerCrashesPlane() {
         val player = PlayerState(
             x = 480f,

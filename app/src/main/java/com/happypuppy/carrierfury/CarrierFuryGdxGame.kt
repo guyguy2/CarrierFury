@@ -246,6 +246,7 @@ class CarrierFuryGdxGame(
             camLeftX = camLeftX,
             worldW = worldW,
             worldH = worldH,
+            reducedMotion = reducedMotion,
         )
 
         // 2. UI / Touch controls / HUD / Modal overlay pass

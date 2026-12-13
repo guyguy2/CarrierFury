@@ -101,7 +101,12 @@ class SortieRenderer(private val sprites: SortieSprites) {
 
     fun stepVisuals(dt: Float, sim: SortieSimulation) {
         animTime += dt
-        if (bannerTimer > 0f) bannerTimer = (bannerTimer - dt).coerceAtLeast(0f)
+        if (sim.phase == GamePhase.HANGAR) {
+            bannerTimer = 0f
+            bannerMessage = ""
+        } else if (bannerTimer > 0f) {
+            bannerTimer = (bannerTimer - dt).coerceAtLeast(0f)
+        }
 
         for (b in burstPool) {
             if (!b.active) continue
@@ -147,6 +152,7 @@ class SortieRenderer(private val sprites: SortieSprites) {
         camLeftX: Float,
         worldW: Float,
         worldH: Float,
+        reducedMotion: Boolean = false,
     ) {
         val camRightX = camLeftX + worldW
 
@@ -496,7 +502,7 @@ class SortieRenderer(private val sprites: SortieSprites) {
 
         // Kate / Enemy torpedo edge directional threat arrow
         if (hud.carrierUnderAttack && hud.incomingThreatDir != 0) {
-            val pulse = 0.55f + 0.45f * sin((animTime * 9f).toDouble()).toFloat()
+            val pulse = if (reducedMotion) 0.92f else 0.55f + 0.45f * sin((animTime * 9f).toDouble()).toFloat()
             shapes.setColor(0.98f, 0.44f, 0.52f, pulse)
             val arrowX = if (hud.incomingThreatDir > 0) camRightX - 38f else camLeftX + 38f
             val arrowY = WorldConstants.HUD_BOTTOM_Y - 58f
@@ -504,6 +510,40 @@ class SortieRenderer(private val sprites: SortieSprites) {
                 shapes.triangle(arrowX - 14f, arrowY + 12f, arrowX + 12f, arrowY, arrowX - 14f, arrowY - 12f)
             } else {
                 shapes.triangle(arrowX + 14f, arrowY + 12f, arrowX - 12f, arrowY, arrowX + 14f, arrowY - 12f)
+            }
+        }
+
+        // Off-screen carrier direction cue when low/empty fuel or engine seized
+        val showCarrierCue = sim.phase == GamePhase.PLAYING &&
+            (hud.lowFuelAlert || hud.engineSeized) &&
+            hud.carrierReturnDir != 0
+        val cuePillW = 148f
+        val cuePillH = 26f
+        val cueCenterY = WorldConstants.HUD_BOTTOM_Y - 96f
+        val cuePillX = if (hud.carrierReturnDir < 0) camLeftX + 14f else camRightX - 14f - cuePillW
+        val cuePillY = cueCenterY - cuePillH * 0.5f
+        val cueCritical = hud.fuelPercent <= 0 || hud.engineSeized
+        if (showCarrierCue) {
+            val pulse = if (reducedMotion) 0.95f else 0.65f + 0.35f * sin((animTime * 8f).toDouble()).toFloat()
+            if (cueCritical) {
+                shapes.setColor(0.98f, 0.44f, 0.52f, pulse)
+            } else {
+                shapes.setColor(0.96f, 0.62f, 0.04f, pulse)
+            }
+            shapes.rect(cuePillX, cuePillY, cuePillW, cuePillH)
+            shapes.color = GameUiPalette.SURFACE_HUD
+            shapes.rect(cuePillX + 2f, cuePillY + 2f, cuePillW - 4f, cuePillH - 4f)
+            if (cueCritical) {
+                shapes.setColor(0.98f, 0.44f, 0.52f, pulse)
+            } else {
+                shapes.setColor(0.96f, 0.62f, 0.04f, pulse)
+            }
+            if (hud.carrierReturnDir < 0) {
+                val ax = cuePillX + 18f
+                shapes.triangle(ax + 7f, cueCenterY + 7f, ax - 7f, cueCenterY, ax + 7f, cueCenterY - 7f)
+            } else {
+                val ax = cuePillX + cuePillW - 18f
+                shapes.triangle(ax - 7f, cueCenterY + 7f, ax + 7f, cueCenterY, ax - 7f, cueCenterY - 7f)
             }
         }
 
@@ -527,7 +567,27 @@ class SortieRenderer(private val sprites: SortieSprites) {
             )
         }
 
-        if (bannerTimer > 0f && bannerMessage.isNotEmpty()) {
+        if (showCarrierCue) {
+            val cueText = if (cueCritical) "GLIDE CV-9" else "CV-9 REFUEL"
+            val cueColor = if (cueCritical) GameUiPalette.ACCENT_DANGER else GameUiPalette.ACCENT_WARN
+            val textCenterX = if (hud.carrierReturnDir < 0) {
+                cuePillX + 26f + (cuePillW - 30f) * 0.5f
+            } else {
+                cuePillX + (cuePillW - 30f) * 0.5f
+            }
+            GameUiPrimitives.drawCenteredText(
+                batch,
+                sprites.font,
+                layout,
+                cueText,
+                textCenterX,
+                cueCenterY,
+                scale = 0.36f,
+                color = cueColor,
+            )
+        }
+
+        if (sim.phase == GamePhase.PLAYING && bannerTimer > 0f && bannerMessage.isNotEmpty()) {
             val col = if (bannerIsWarning) GameUiPalette.ACCENT_DANGER else GameUiPalette.ACCENT_SUCCESS
             GameUiPrimitives.drawCenteredText(
                 batch,

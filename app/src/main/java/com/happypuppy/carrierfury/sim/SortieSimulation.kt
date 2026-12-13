@@ -27,6 +27,7 @@ class SortieSimulation(
     var lives: Int = WorldConstants.INITIAL_LIVES
     var isNewBest: Boolean = false
     var nextExtraLifeScore: Int = WorldConstants.EXTRA_PLANE_FIRST_SCORE
+    var lastTrapSummary: DeckRefuelSummary? = null
     var lastMissionClear: MissionClearSummary? = null
 
     val player = PlayerState()
@@ -67,6 +68,7 @@ class SortieSimulation(
         lives = WorldConstants.INITIAL_LIVES
         isNewBest = false
         nextExtraLifeScore = WorldConstants.EXTRA_PLANE_FIRST_SCORE
+        lastTrapSummary = null
         lastMissionClear = null
         loadMission(startMissionIndex, mode, resetCampaign = true, targetPhase = GamePhase.HANGAR)
     }
@@ -92,6 +94,7 @@ class SortieSimulation(
     }
 
     fun launchFromHangar(ordnance: OrdnanceType) {
+        lastTrapSummary = null
         CarrierDeckSystem.refillInHangar(player, ordnance)
         phase = GamePhase.PLAYING
     }
@@ -130,6 +133,7 @@ class SortieSimulation(
         projectiles.clear()
         events.clear()
         lsoGuidance = LsoGuidance.NONE
+        lastTrapSummary = null
         lastMissionClear = null
 
         mission.islands.forEachIndexed { idx, bp ->
@@ -219,11 +223,21 @@ class SortieSimulation(
         )
 
         // 2. Fuel & oil pressure
-        DamageAndResources.stepResources(player, flightMode, dt, events)
+        DamageAndResources.stepResources(player, flightMode, dt, events, mission.worldWidth)
 
         // 3. Carrier deck interaction (landing trap, wave-off, or tower/hard crash)
+        val preTrapFuel = player.fuel.toInt().coerceIn(0, 100)
+        val preTrapOil = player.oilPressure.toInt().coerceIn(0, 100)
+        val preTrapHull = player.hullHp
+        val preTrapMg = player.mgAmmo
         when (CarrierDeckSystem.checkDeckInteraction(player, flightMode, events)) {
             CarrierDeckSystem.DeckOutcome.TRAPPED -> {
+                lastTrapSummary = DeckRefuelSummary(
+                    fuelBeforePercent = preTrapFuel,
+                    oilBeforePercent = preTrapOil,
+                    hullBeforeHp = preTrapHull,
+                    mgBeforeAmmo = preTrapMg,
+                )
                 if (checkMissionCleared()) {
                     completeMission()
                 } else {
@@ -699,6 +713,7 @@ class SortieSimulation(
             recordBestProgress()
             phase = GamePhase.GAME_OVER
         } else {
+            lastTrapSummary = null
             CarrierDeckSystem.refillInHangar(player, player.selectedOrdnance)
             phase = GamePhase.HANGAR
         }
@@ -761,6 +776,15 @@ class SortieSimulation(
             threatX < camCenterX - halfViewportW * 0.75f -> -1
             else -> 0
         }
+        val camLeftX = camCenterX - halfViewportW
+        val camRightX = camCenterX + halfViewportW
+        val carrierReturnDir = when {
+            player.onDeck -> 0
+            WorldConstants.CARRIER_HULL_MAX_X < camLeftX -> -1
+            WorldConstants.CARRIER_HULL_MIN_X > camRightX -> 1
+            else -> 0
+        }
+        val lowFuelAlert = !player.onDeck && player.fuel <= DamageAndResources.LOW_FUEL_WARN_THRESHOLD
         val bunkersLeft = islands.sumOf { isl ->
             isl.structures.count { !it.destroyed && it.kind == StructureKind.CONCRETE_BUNKER }
         }
@@ -786,12 +810,15 @@ class SortieSimulation(
             isStalling = player.isStalling,
             engineSeized = player.engineSeized,
             inCloudCover = player.inCloudCover,
+            lowFuelAlert = lowFuelAlert,
+            carrierReturnDir = carrierReturnDir,
             lsoGuidance = lsoGuidance,
             carrierUnderAttack = threatX != null || carrier.attackAlertTimer > 0f,
             incomingThreatDir = threatDir,
             islandsRemaining = islands.count { !it.cleared },
             bunkersRemaining = bunkersLeft,
             shipsRemaining = ships.count { !it.sunk },
+            lastTrapSummary = lastTrapSummary,
             missionClearSummary = lastMissionClear,
             isNewBest = isNewBest,
         )

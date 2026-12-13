@@ -13,6 +13,7 @@ object CarrierDeckSystem {
     const val GEAR_DEPLOY_MAX_Y = 180f
     const val GEAR_RETRACT_MIN_DIST = 620f
     const val GEAR_RETRACT_MIN_Y = 215f
+    const val TRAP_REFUEL_BANNER_TEXT = "TRAPPED - REFUELED & REPAIRED!"
 
     enum class DeckOutcome {
         NONE,
@@ -99,9 +100,9 @@ object CarrierDeckSystem {
             val sinkOk = player.vy >= minVy
 
             if (speedOk && pitchOk && sinkOk && validZone) {
-                trapOnDeck(player)
+                refillInHangar(player, player.selectedOrdnance)
                 events += GameEvent.ArrestorTrapped
-                events += GameEvent.BannerCue("WIRE TRAPPED - HANGAR READY", isWarning = false)
+                events += GameEvent.BannerCue(TRAP_REFUEL_BANNER_TEXT, isWarning = false)
                 return DeckOutcome.TRAPPED
             }
 
@@ -152,5 +153,8 @@ object CarrierDeckSystem {
         player.mgCooldown = 0f
         player.ordCooldown = 0f
         player.invulnTimer = 0f
+        player.stallWarnTimer = 0f
+        player.fuelWarnTimer = 0f
+        player.oilWarnTimer = 0f
     }
 }

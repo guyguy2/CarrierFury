@@ -253,6 +253,8 @@ class SortieSimulationTest {
             assertEquals("No lives should be lost on clean trap ($mode): events=${sim.events}", WorldConstants.INITIAL_LIVES, sim.lives)
             assertTrue("Player must be on deck after trap ($mode)", sim.player.onDeck)
             assertTrue("Gear must remain down after trap ($mode)", sim.player.gearDown)
+            assertEquals("Fuel must be refilled to 100% immediately on trap ($mode)", 100f, sim.player.fuel, 0.01f)
+            assertTrue("Trap refuel summary should be captured ($mode)", sim.lastTrapSummary != null)
             assertTrue(
                 "ArrestorTrapped event must fire on trap ($mode)",
                 sim.events.any { it is GameEvent.ArrestorTrapped },

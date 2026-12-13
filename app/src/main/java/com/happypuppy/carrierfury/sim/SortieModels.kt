@@ -394,6 +394,13 @@ data class MissionClearSummary(
     val grantedExtraLife: Boolean,
 )
 
+data class DeckRefuelSummary(
+    val fuelBeforePercent: Int,
+    val oilBeforePercent: Int,
+    val hullBeforeHp: Int,
+    val mgBeforeAmmo: Int,
+)
+
 data class HudSnapshot(
     val phase: GamePhase = GamePhase.INTRO,
     val flightMode: FlightMode = FlightMode.ARCADE_ASSIST,
@@ -416,12 +423,15 @@ data class HudSnapshot(
     val isStalling: Boolean = false,
     val engineSeized: Boolean = false,
     val inCloudCover: Boolean = false,
+    val lowFuelAlert: Boolean = false,
+    val carrierReturnDir: Int = 0, // -1 carrier left of screen, +1 right, 0 on-screen or on deck
     val lsoGuidance: LsoGuidance = LsoGuidance.NONE,
     val carrierUnderAttack: Boolean = false,
     val incomingThreatDir: Int = 0, // +1 right of camera, -1 left, 0 none
     val islandsRemaining: Int = 0,
     val bunkersRemaining: Int = 0,
     val shipsRemaining: Int = 0,
+    val lastTrapSummary: DeckRefuelSummary? = null,
     val missionClearSummary: MissionClearSummary? = null,
     val isNewBest: Boolean = false,
 )

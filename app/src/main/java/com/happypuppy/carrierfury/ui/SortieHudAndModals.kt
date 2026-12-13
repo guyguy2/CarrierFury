@@ -62,6 +62,7 @@ class SortieHudAndModals(
     private var worldW = WorldConstants.VIRTUAL_W
     private val layout = GlyphLayout()
     private val scratchColor = Color()
+    private val percentLabels = Array(101) { "$it%" }
     private var uiTime = 0f
 
     // Reusable hit rects (zero per-frame allocations)
@@ -376,6 +377,9 @@ class SortieHudAndModals(
         val radarX = (worldW - radarW) * 0.5f
         val radarY = barY + 13f
 
+        val reducedMotion = sim.progress.settings.reducedMotion || buildInfo.systemReducedMotionProvider()
+        val lowFuelBlink = hud.lowFuelAlert && (reducedMotion || ((uiTime * 6f).toInt() and 1) == 0)
+
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         shapes.color = GameUiPalette.SURFACE_HUD
@@ -384,6 +388,14 @@ class SortieHudAndModals(
         shapes.rect(0f, barY, worldW, 2f)
 
         // Fuel & Oil segmented bars (left side)
+        if (hud.lowFuelAlert) {
+            shapes.color = if (hud.fuelPercent <= 10 || lowFuelBlink) {
+                GameUiPalette.ACCENT_DANGER
+            } else {
+                GameUiPalette.ACCENT_WARN
+            }
+            shapes.rect(176f, barY + 28f, 88f, 14f)
+        }
         drawMeterBar(shapes, 178f, barY + 30f, 84f, 10f, hud.fuelPercent / 100f, GameUiPalette.ACCENT_PRIMARY)
         drawMeterBar(shapes, 178f, barY + 11f, 84f, 10f, hud.oilPercent / 100f, GameUiPalette.ACCENT_SUCCESS)
 
@@ -395,14 +407,15 @@ class SortieHudAndModals(
         shapes.rect(radarX, radarY + radarH - 1.5f, radarW, 1.5f)
 
         val ww = sim.mission.worldWidth.coerceAtLeast(1f)
-        // Carrier marker (cyan)
+        // Carrier marker (cyan; flashes danger under attack or amber beacon on low fuel)
         val carrierRx = radarX + (WorldConstants.CARRIER_CENTER_X / ww) * radarW
-        shapes.color = if (hud.carrierUnderAttack && ((uiTime * 8f).toInt() and 1) == 0) {
-            GameUiPalette.ACCENT_DANGER
-        } else {
-            GameUiPalette.ACCENT_PRIMARY
+        shapes.color = when {
+            hud.carrierUnderAttack && (reducedMotion || ((uiTime * 8f).toInt() and 1) == 0) -> GameUiPalette.ACCENT_DANGER
+            hud.lowFuelAlert && lowFuelBlink -> GameUiPalette.ACCENT_WARN
+            else -> GameUiPalette.ACCENT_PRIMARY
         }
-        shapes.rect(carrierRx - 5f, radarY + 4f, 10f, 7f)
+        val carrierBeaconH = if (hud.lowFuelAlert && !hud.carrierUnderAttack) 10f else 7f
+        shapes.rect(carrierRx - 5f, radarY + 4f, 10f, carrierBeaconH)
 
         // Islands (amber intact / emerald cleared)
         for (isl in sim.islands) {
@@ -453,8 +466,25 @@ class SortieHudAndModals(
         val rankTag = "${hud.rank.shortTitle}${if (hud.tour > 1) " T${hud.tour}" else ""}"
         GameUiPrimitives.drawLeftText(batch, sprites.font, layout, rankTag, 14f, barY + 15f, 0.36f, GameUiPalette.ACCENT_PRIMARY)
 
-        GameUiPrimitives.drawLeftText(batch, sprites.font, layout, "FUEL", 132f, barY + 35f, 0.34f, GameUiPalette.TEXT_SECONDARY)
+        val fuelLabelCol = when {
+            hud.lowFuelAlert && (hud.fuelPercent <= 10 || lowFuelBlink) -> GameUiPalette.ACCENT_DANGER
+            hud.lowFuelAlert -> GameUiPalette.ACCENT_WARN
+            else -> GameUiPalette.TEXT_SECONDARY
+        }
+        val fuelPctCol = when {
+            hud.fuelPercent <= 12 -> GameUiPalette.ACCENT_DANGER
+            hud.fuelPercent <= 25 -> GameUiPalette.ACCENT_WARN
+            else -> GameUiPalette.TEXT_PRIMARY
+        }
+        val oilPctCol = when {
+            hud.oilPercent <= 15 -> GameUiPalette.ACCENT_DANGER
+            hud.oilPercent <= 35 -> GameUiPalette.ACCENT_WARN
+            else -> GameUiPalette.TEXT_SECONDARY
+        }
+        GameUiPrimitives.drawLeftText(batch, sprites.font, layout, "FUEL", 132f, barY + 35f, 0.34f, fuelLabelCol)
         GameUiPrimitives.drawLeftText(batch, sprites.font, layout, "OIL", 132f, barY + 15f, 0.34f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawLeftText(batch, sprites.font, layout, percentLabels[hud.fuelPercent.coerceIn(0, 100)], 268f, barY + 35f, 0.32f, fuelPctCol)
+        GameUiPrimitives.drawLeftText(batch, sprites.font, layout, percentLabels[hud.oilPercent.coerceIn(0, 100)], 268f, barY + 15f, 0.32f, oilPctCol)
 
         val carrierCol = if (hud.carrierUnderAttack) GameUiPalette.ACCENT_DANGER else GameUiPalette.TEXT_SECONDARY
         val carrierLabel = if (hud.carrierUnderAttack) "CV-9 UNDER ATTACK!" else "CV-9 ${hud.carrierHullPercent}% | ${hud.flightMode.shortTag}"
@@ -469,8 +499,8 @@ class SortieHudAndModals(
         shapes.color = GameUiPalette.BG_CANVAS
         shapes.rect(x, y, w, h)
         shapes.color = when {
-            clamped < 0.15f -> GameUiPalette.ACCENT_DANGER
-            clamped < 0.30f -> GameUiPalette.ACCENT_WARN
+            clamped <= 0.12f -> GameUiPalette.ACCENT_DANGER
+            clamped <= 0.25f -> GameUiPalette.ACCENT_WARN
             else -> normalCol
         }
         shapes.rect(x + 1f, y + 1f, (w - 2f) * clamped, h - 2f)
@@ -557,9 +587,15 @@ class SortieHudAndModals(
         shapes.end()
 
         batch.begin()
-        val tourStr = if (sim.mission.tour > 1) " (TOUR ${sim.mission.tour})" else ""
-        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "HANGAR DECK - ${hud.rank.title.uppercase()}$tourStr", cx + cw * 0.5f, cy + ch - 30f, 0.62f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "FUEL 100%  |  OIL 100%  |  HULL 100%  |  MG 600 RDS", cx + cw * 0.5f, cy + ch - 62f, 0.36f, GameUiPalette.ACCENT_SUCCESS)
+        val trap = hud.lastTrapSummary
+        if (trap != null) {
+            GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "WIRE TRAPPED - REFUELED & REPAIRED", cx + cw * 0.5f, cy + ch - 30f, 0.54f, GameUiPalette.ACCENT_SUCCESS)
+            GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "FUEL ${trap.fuelBeforePercent}%->100%  |  OIL ${trap.oilBeforePercent}%->100%  |  HULL 100%  |  MG 600", cx + cw * 0.5f, cy + ch - 62f, 0.34f, GameUiPalette.ACCENT_PRIMARY)
+        } else {
+            val tourStr = if (sim.mission.tour > 1) " (TOUR ${sim.mission.tour})" else ""
+            GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "HANGAR DECK - ${hud.rank.title.uppercase()}$tourStr", cx + cw * 0.5f, cy + ch - 30f, 0.62f, GameUiPalette.TEXT_PRIMARY)
+            GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "FUEL 100%  |  OIL 100%  |  HULL 100%  |  MG 600 RDS", cx + cw * 0.5f, cy + ch - 62f, 0.36f, GameUiPalette.ACCENT_SUCCESS)
+        }
         GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "TARGETS: ${hud.islandsRemaining} ISLANDS  -  ${hud.bunkersRemaining} BUNKERS  -  ${hud.shipsRemaining} SHIPS", cx + cw * 0.5f, cy + ch - 88f, 0.36f, GameUiPalette.ACCENT_WARN)
 
         drawOrdnanceLabels(batch, bombCardRect, "15x BOMBS", "100-lb Gravity", "Barracks / Decks", "Arcade Sight Pip")
@@ -760,8 +796,8 @@ class SortieHudAndModals(
     }
 
     private fun renderFlightBriefSheet(batch: SpriteBatch, shapes: ShapeRenderer) {
-        val cw = 580f
-        val ch = 350f
+        val cw = 600f
+        val ch = 382f
         val cx = (worldW - cw) * 0.5f
         val cy = (WorldConstants.VIRTUAL_H - ch) * 0.5f
         cardRect.set(cx, cy, cw, ch)
@@ -781,6 +817,7 @@ class SortieHudAndModals(
         GameUiPrimitives.drawLeftText(batch, sprites.font, layout, "   Torpedo must drop low (<= 155 alt) to sink warships.", cx + 28f, cy + ch - 180f, 0.36f, GameUiPalette.ACCENT_WARN)
         GameUiPrimitives.drawLeftText(batch, sprites.font, layout, "4. CLOUDS & DEFENSE: Fly high clouds (430-480) to dodge", cx + 28f, cy + ch - 214f, 0.36f, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawLeftText(batch, sprites.font, layout, "   flak; intercept Kate bombers before torpedoes hit CV-9!", cx + 28f, cy + ch - 242f, 0.36f, GameUiPalette.ACCENT_DANGER)
+        GameUiPrimitives.drawLeftText(batch, sprites.font, layout, "5. REFUEL & REARM: Land on CV-9 to refill fuel, oil & hull.", cx + 28f, cy + ch - 276f, 0.36f, GameUiPalette.ACCENT_SUCCESS)
         GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "GOT IT", cx + cw * 0.5f, sheetCloseRect.y + 24f, 0.48f, GameUiPalette.TEXT_ON_ACCENT)
         batch.end()
     }
