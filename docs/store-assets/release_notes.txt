@@ -1,5 +1,5 @@
-Initial release of Carrier Fury (v1.0.0):
-- Launch from CV-9 USS Dauntless in Arcade Assist or Classic Amiga flight mode
-- Arm 100-lb Bombs, 5-inch Armor-Piercing Rockets, or Mark-13 Naval Torpedoes
-- Advance across 7 naval ranks and 4 Pacific theaters with Tour 2+ veteran scaling
-- 16-Bit Arcade and Amiga Classic audio modes, touch + hardware keyboard support
+Carrier Fury v1.1.0:
+- Automatic landing gear across Arcade Assist and Classic Amiga flight modes
+- Rebalanced fuel endurance with low-fuel warnings, CV-9 refuel cues, and immediate carrier trap refueling
+- Invert Pitch enabled by default for classic stick-style flight controls
+- Redesigned launcher and Play Store app icon
