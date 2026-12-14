@@ -1,5 +1,3 @@
-Carrier Fury v1.1.0:
-- Automatic landing gear across Arcade Assist and Classic Amiga flight modes
-- Rebalanced fuel endurance with low-fuel warnings, CV-9 refuel cues, and immediate carrier trap refueling
-- Invert Pitch enabled by default for classic stick-style flight controls
-- Redesigned launcher and Play Store app icon
+Carrier Fury v1.1.1:
+- Replaced on-screen flight control and HUD pause labels with crisp vector icons
+- Added matching ordnance icon badges on Hangar loadout cards
