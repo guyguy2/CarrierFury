@@ -13,7 +13,11 @@ import com.badlogic.gdx.utils.viewport.Viewport
 import com.happypuppy.carrierfury.sim.ControlInput
 import com.happypuppy.carrierfury.sim.GamePhase
 import com.happypuppy.carrierfury.sim.HudSnapshot
+import com.happypuppy.carrierfury.sim.OrdnanceType
 import com.happypuppy.carrierfury.ui.ActiveSheet
+import com.happypuppy.carrierfury.ui.ControlButtonStyle
+import com.happypuppy.carrierfury.ui.ControlButtonVisualState
+import com.happypuppy.carrierfury.ui.ControlIcons
 import com.happypuppy.carrierfury.ui.GameUiPalette
 import com.happypuppy.carrierfury.ui.GameUiPrimitives
 import com.happypuppy.carrierfury.ui.SortieHudAndModals
@@ -55,16 +59,25 @@ class SortieInputController(
 
     private val flipCenterX = 212f
     private val flipCenterY = 86f
-    private val flipRadius = 30f
+    private val flipRadius = ControlButtonStyle.FLIP_RADIUS
 
-    private val mgRadius = 42f
-    private val ordRadius = 40f
+    private val mgRadius = ControlButtonStyle.MG_RADIUS
+    private val ordRadius = ControlButtonStyle.ORD_RADIUS
 
     private val stickRingColor = Color(0.13f, 0.83f, 0.93f, 0.35f)
-    private val controlFillColor = Color(0.067f, 0.094f, 0.173f, 0.72f)
-    private val controlPressedColor = Color(0.13f, 0.83f, 0.93f, 0.45f)
+    private val controlFillColor = Color(0.067f, 0.094f, 0.173f, 0.82f)
+    private val depletedFillColor = Color(0.043f, 0.063f, 0.125f, 0.72f)
+    private val depletedHaloColor = Color(0.169f, 0.227f, 0.361f, 0.32f)
+    private val depletedIconColor = Color(0.580f, 0.639f, 0.722f, 0.55f)
+    private val flipHaloColor = Color(0.133f, 0.827f, 0.933f, 0.28f)
     private val mgFillColor = Color(0.96f, 0.62f, 0.04f, 0.34f)
     private val ordFillColor = Color(0.98f, 0.44f, 0.52f, 0.34f)
+
+    // Zero-GC cached counter labels
+    private var cachedMgAmmo = -1
+    private var cachedMgAmmoText = "0"
+    private var cachedOrdCount = -1
+    private var cachedOrdCountText = "x0"
 
     fun updateLayout(viewportWorldWidth: Float) {
         worldW = viewportWorldWidth
@@ -275,43 +288,178 @@ class SortieInputController(
         shapes.color = if (stickPointerId >= 0) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.TEXT_PRIMARY
         shapes.circle(stickKnobX, stickKnobY, 22f, 20)
 
-        // FLIP button
-        shapes.color = if (flipPointerId >= 0) controlPressedColor else controlFillColor
-        shapes.circle(flipCenterX, flipCenterY, flipRadius, 22)
-        shapes.color = GameUiPalette.ACCENT_PRIMARY
-        shapes.circle(flipCenterX, flipCenterY, flipRadius - 3f, 22)
-        shapes.color = controlFillColor
-        shapes.circle(flipCenterX, flipCenterY, flipRadius - 5f, 22)
+        // FLIP button (180-degree turnaround icon)
+        val flipState = ControlButtonStyle.resolveState(pressed = flipPointerId >= 0, ammoCount = null)
+        drawControlCircle(
+            shapes = shapes,
+            cx = flipCenterX,
+            cy = flipCenterY,
+            radius = flipRadius,
+            ringInset = 3f,
+            fillInset = 5.2f,
+            segments = 24,
+            state = flipState,
+            accentColor = GameUiPalette.ACCENT_PRIMARY,
+            idleHaloColor = flipHaloColor,
+        )
+        val flipPrimaryCol = if (flipState == ControlButtonVisualState.PRESSED) {
+            GameUiPalette.TEXT_ON_ACCENT
+        } else {
+            GameUiPalette.TEXT_PRIMARY
+        }
+        val flipAccentCol = if (flipState == ControlButtonVisualState.PRESSED) {
+            GameUiPalette.TEXT_ON_ACCENT
+        } else {
+            GameUiPalette.ACCENT_PRIMARY
+        }
+        ControlIcons.drawFlipIcon(shapes, flipCenterX, flipCenterY, flipPrimaryCol, flipAccentCol, scale = 1.0f)
 
-        // MG button
+        // MG button (three-round .50-cal icon + ammo counter)
         val mgx = mgCenterX()
         val mgy = mgCenterY()
-        shapes.color = if (mgPointerId >= 0) GameUiPalette.ACCENT_WARN else mgFillColor
-        shapes.circle(mgx, mgy, mgRadius, 24)
-        shapes.color = GameUiPalette.ACCENT_WARN
-        shapes.circle(mgx, mgy, mgRadius - 3f, 24)
-        shapes.color = if (mgPointerId >= 0) controlPressedColor else controlFillColor
-        shapes.circle(mgx, mgy, mgRadius - 5.5f, 24)
+        val mgState = ControlButtonStyle.resolveState(pressed = mgPointerId >= 0, ammoCount = hud.mgAmmo)
+        drawControlCircle(
+            shapes = shapes,
+            cx = mgx,
+            cy = mgy,
+            radius = mgRadius,
+            ringInset = 3f,
+            fillInset = 5.5f,
+            segments = 24,
+            state = mgState,
+            accentColor = GameUiPalette.ACCENT_WARN,
+            idleHaloColor = mgFillColor,
+        )
+        val mgIconPrimary = iconPrimaryColor(mgState)
+        val mgIconAccent = iconAccentColor(mgState, GameUiPalette.ACCENT_WARN)
+        ControlIcons.drawMgIcon(shapes, mgx, mgy + 9f, mgIconPrimary, mgIconAccent, scale = 0.96f)
 
-        // ORD button
+        // ORD button (selected ordnance icon + count)
         val ox = ordCenterX()
         val oy = ordCenterY()
-        shapes.color = if (ordPointerId >= 0) GameUiPalette.ACCENT_DANGER else ordFillColor
-        shapes.circle(ox, oy, ordRadius, 24)
-        shapes.color = GameUiPalette.ACCENT_DANGER
-        shapes.circle(ox, oy, ordRadius - 3f, 24)
-        shapes.color = if (ordPointerId >= 0) controlPressedColor else controlFillColor
-        shapes.circle(ox, oy, ordRadius - 5.5f, 24)
+        val ordState = ControlButtonStyle.resolveState(pressed = ordPointerId >= 0, ammoCount = hud.ordnanceCount)
+        drawControlCircle(
+            shapes = shapes,
+            cx = ox,
+            cy = oy,
+            radius = ordRadius,
+            ringInset = 3f,
+            fillInset = 5.5f,
+            segments = 24,
+            state = ordState,
+            accentColor = GameUiPalette.ACCENT_DANGER,
+            idleHaloColor = ordFillColor,
+        )
+        val ordIconPrimary = iconPrimaryColor(ordState)
+        val ordIconAccent = iconAccentColor(ordState, GameUiPalette.ACCENT_DANGER)
+        val ordDetailIdle = when (hud.selectedOrdnance) {
+            OrdnanceType.BOMBS -> GameUiPalette.ACCENT_WARN
+            OrdnanceType.ROCKETS -> GameUiPalette.ACCENT_WARN
+            OrdnanceType.TORPEDO -> GameUiPalette.ACCENT_PRIMARY
+        }
+        val ordIconDetail = iconAccentColor(ordState, ordDetailIdle)
+        ControlIcons.drawOrdnanceIcon(
+            shapes = shapes,
+            ordnance = hud.selectedOrdnance,
+            cx = ox,
+            cy = oy + 9f,
+            primaryColor = ordIconPrimary,
+            accentColor = ordIconAccent,
+            detailColor = ordIconDetail,
+            scale = 1.0f,
+        )
 
         shapes.end()
 
+        if (cachedMgAmmo != hud.mgAmmo) {
+            cachedMgAmmo = hud.mgAmmo
+            cachedMgAmmoText = hud.mgAmmo.toString()
+        }
+        if (cachedOrdCount != hud.ordnanceCount) {
+            cachedOrdCount = hud.ordnanceCount
+            cachedOrdCountText = "x${hud.ordnanceCount}"
+        }
+
         batch.begin()
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "FLIP", flipCenterX, flipCenterY, 0.42f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "MG", mgx, mgy + 8f, 0.48f, GameUiPalette.ACCENT_WARN)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "${hud.mgAmmo}", mgx, mgy - 12f, 0.36f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, hud.selectedOrdnance.shortCode, ox, oy + 9f, 0.42f, GameUiPalette.ACCENT_DANGER)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "x${hud.ordnanceCount}", ox, oy - 12f, 0.42f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(
+            batch = batch,
+            font = font,
+            layout = layout,
+            text = cachedMgAmmoText,
+            centerX = mgx,
+            centerY = mgy - 16f,
+            scale = 0.38f,
+            color = counterTextColor(mgState),
+        )
+        GameUiPrimitives.drawCenteredText(
+            batch = batch,
+            font = font,
+            layout = layout,
+            text = cachedOrdCountText,
+            centerX = ox,
+            centerY = oy - 15f,
+            scale = 0.40f,
+            color = counterTextColor(ordState),
+        )
         batch.end()
+    }
+
+    private fun drawControlCircle(
+        shapes: ShapeRenderer,
+        cx: Float,
+        cy: Float,
+        radius: Float,
+        ringInset: Float,
+        fillInset: Float,
+        segments: Int,
+        state: ControlButtonVisualState,
+        accentColor: Color,
+        idleHaloColor: Color,
+    ) {
+        shapes.color = when (state) {
+            ControlButtonVisualState.IDLE -> idleHaloColor
+            ControlButtonVisualState.PRESSED -> accentColor
+            ControlButtonVisualState.DEPLETED -> depletedHaloColor
+            ControlButtonVisualState.DEPLETED_PRESSED -> GameUiPalette.ACCENT_DANGER
+        }
+        shapes.circle(cx, cy, radius, segments)
+
+        shapes.color = when (state) {
+            ControlButtonVisualState.IDLE -> accentColor
+            ControlButtonVisualState.PRESSED -> GameUiPalette.TEXT_PRIMARY
+            ControlButtonVisualState.DEPLETED -> GameUiPalette.BORDER_SUBTLE
+            ControlButtonVisualState.DEPLETED_PRESSED -> GameUiPalette.ACCENT_DANGER
+        }
+        shapes.circle(cx, cy, radius - ringInset, segments)
+
+        shapes.color = when (state) {
+            ControlButtonVisualState.IDLE -> controlFillColor
+            ControlButtonVisualState.PRESSED -> accentColor
+            ControlButtonVisualState.DEPLETED -> depletedFillColor
+            ControlButtonVisualState.DEPLETED_PRESSED -> controlFillColor
+        }
+        shapes.circle(cx, cy, radius - fillInset, segments)
+    }
+
+    private fun iconPrimaryColor(state: ControlButtonVisualState): Color = when (state) {
+        ControlButtonVisualState.IDLE -> GameUiPalette.TEXT_PRIMARY
+        ControlButtonVisualState.PRESSED -> GameUiPalette.TEXT_ON_ACCENT
+        ControlButtonVisualState.DEPLETED,
+        ControlButtonVisualState.DEPLETED_PRESSED -> depletedIconColor
+    }
+
+    private fun iconAccentColor(state: ControlButtonVisualState, activeAccent: Color): Color = when (state) {
+        ControlButtonVisualState.IDLE -> activeAccent
+        ControlButtonVisualState.PRESSED -> GameUiPalette.TEXT_ON_ACCENT
+        ControlButtonVisualState.DEPLETED -> depletedIconColor
+        ControlButtonVisualState.DEPLETED_PRESSED -> GameUiPalette.ACCENT_DANGER
+    }
+
+    private fun counterTextColor(state: ControlButtonVisualState): Color = when (state) {
+        ControlButtonVisualState.IDLE -> GameUiPalette.TEXT_PRIMARY
+        ControlButtonVisualState.PRESSED -> GameUiPalette.TEXT_ON_ACCENT
+        ControlButtonVisualState.DEPLETED,
+        ControlButtonVisualState.DEPLETED_PRESSED -> GameUiPalette.ACCENT_DANGER
     }
 
     private fun dist(x1: Float, y1: Float, x2: Float, y2: Float): Float {

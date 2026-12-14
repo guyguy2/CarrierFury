@@ -107,7 +107,12 @@ class SortieHudAndModals(
 
     fun updateLayout(viewportWorldWidth: Float) {
         worldW = viewportWorldWidth
-        pauseBtnRect.set(worldW - 92f, WorldConstants.HUD_BOTTOM_Y + 2f, 84f, 48f)
+        pauseBtnRect.set(
+            ControlButtonStyle.pauseButtonLeftX(worldW),
+            WorldConstants.HUD_BOTTOM_Y + 2f,
+            ControlButtonStyle.PAUSE_BTN_WIDTH,
+            ControlButtonStyle.PAUSE_BTN_HEIGHT,
+        )
     }
 
     fun openSettings() {
@@ -457,8 +462,15 @@ class SortieHudAndModals(
             shapes.triangle(lx, ly - 4f, lx + 14f, ly, lx, ly + 4f)
         }
 
-        // Pause button (>= 48 u target)
-        GameUiPrimitives.drawButtonFilled(shapes, pauseBtnRect, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 8f)
+        // Pause button (>= 48 u target) with crisp two-bar pause glyph
+        GameUiPrimitives.drawButtonFilled(shapes, pauseBtnRect, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 10f)
+        ControlIcons.drawPauseIcon(
+            shapes = shapes,
+            cx = pauseBtnRect.x + pauseBtnRect.w * 0.5f,
+            cy = pauseBtnRect.y + pauseBtnRect.h * 0.5f,
+            color = GameUiPalette.TEXT_PRIMARY,
+            scale = 1.0f,
+        )
         shapes.end()
 
         batch.begin()
@@ -489,8 +501,6 @@ class SortieHudAndModals(
         val carrierCol = if (hud.carrierUnderAttack) GameUiPalette.ACCENT_DANGER else GameUiPalette.TEXT_SECONDARY
         val carrierLabel = if (hud.carrierUnderAttack) "CV-9 UNDER ATTACK!" else "CV-9 ${hud.carrierHullPercent}% | ${hud.flightMode.shortTag}"
         GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, carrierLabel, worldW * 0.5f, barY + 44f, 0.30f, carrierCol)
-
-        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "PAUSE", pauseBtnRect.x + pauseBtnRect.w * 0.5f, pauseBtnRect.y + pauseBtnRect.h * 0.5f, 0.40f, GameUiPalette.TEXT_PRIMARY)
         batch.end()
     }
 
@@ -580,9 +590,9 @@ class SortieHudAndModals(
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        drawOrdnanceCard(shapes, bombCardRect, selectedOrdnance == OrdnanceType.BOMBS)
-        drawOrdnanceCard(shapes, rocketCardRect, selectedOrdnance == OrdnanceType.ROCKETS)
-        drawOrdnanceCard(shapes, torpedoCardRect, selectedOrdnance == OrdnanceType.TORPEDO)
+        drawOrdnanceCard(shapes, bombCardRect, OrdnanceType.BOMBS, selectedOrdnance == OrdnanceType.BOMBS)
+        drawOrdnanceCard(shapes, rocketCardRect, OrdnanceType.ROCKETS, selectedOrdnance == OrdnanceType.ROCKETS)
+        drawOrdnanceCard(shapes, torpedoCardRect, OrdnanceType.TORPEDO, selectedOrdnance == OrdnanceType.TORPEDO)
         GameUiPrimitives.drawButtonFilled(shapes, takeoffBtnRect, GameUiPalette.ACCENT_SUCCESS, null, 12f)
         shapes.end()
 
@@ -606,19 +616,43 @@ class SortieHudAndModals(
         batch.end()
     }
 
-    private fun drawOrdnanceCard(shapes: ShapeRenderer, rect: HitRect, selected: Boolean) {
+    private fun drawOrdnanceCard(shapes: ShapeRenderer, rect: HitRect, ordnance: OrdnanceType, selected: Boolean) {
         GameUiPrimitives.drawButtonFilled(
             shapes, rect, GameUiPalette.SURFACE_ELEVATED,
             if (selected) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.BORDER_SUBTLE, 12f,
+        )
+        // Circular icon badge matching the in-flight ORD control button
+        val badgeCx = rect.x + rect.w * 0.5f
+        val badgeCy = rect.y + 145f
+        val badgeR = 23f
+        shapes.color = if (selected) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.ACCENT_DANGER
+        shapes.circle(badgeCx, badgeCy, badgeR, 24)
+        shapes.color = GameUiPalette.BG_CANVAS
+        shapes.circle(badgeCx, badgeCy, badgeR - 2.2f, 24)
+
+        val detailCol = when (ordnance) {
+            OrdnanceType.BOMBS,
+            OrdnanceType.ROCKETS -> GameUiPalette.ACCENT_WARN
+            OrdnanceType.TORPEDO -> GameUiPalette.ACCENT_PRIMARY
+        }
+        ControlIcons.drawOrdnanceIcon(
+            shapes = shapes,
+            ordnance = ordnance,
+            cx = badgeCx,
+            cy = badgeCy,
+            primaryColor = GameUiPalette.TEXT_PRIMARY,
+            accentColor = if (selected) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.ACCENT_DANGER,
+            detailColor = detailCol,
+            scale = 0.88f,
         )
     }
 
     private fun drawOrdnanceLabels(batch: SpriteBatch, r: HitRect, title: String, l1: String, l2: String, l3: String) {
         val mx = r.x + r.w * 0.5f
-        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, title, mx, r.y + 144f, 0.44f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, l1, mx, r.y + 106f, 0.35f, GameUiPalette.ACCENT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, l2, mx, r.y + 72f, 0.34f, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, l3, mx, r.y + 42f, 0.32f, GameUiPalette.ACCENT_WARN)
+        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, title, mx, r.y + 104f, 0.42f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, l1, mx, r.y + 76f, 0.34f, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, l2, mx, r.y + 50f, 0.33f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, l3, mx, r.y + 24f, 0.31f, GameUiPalette.ACCENT_WARN)
     }
 
     private fun renderPauseOverlay(batch: SpriteBatch, shapes: ShapeRenderer, hud: HudSnapshot) {
