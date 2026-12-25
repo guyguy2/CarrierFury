@@ -16,6 +16,7 @@ class SortieSprites {
 
     val font: BitmapFont = BitmapFont(Gdx.files.internal("fonts/arcade_ui.fnt")).apply {
         region.texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+        setUseIntegerPositions(false)
     }
 
     val happyPuppyLogo: Texture = loadLinear("images/happy_puppy_logo.png")

@@ -15,6 +15,7 @@ import com.happypuppy.carrierfury.sim.GamePhase
 import com.happypuppy.carrierfury.sim.HudSnapshot
 import com.happypuppy.carrierfury.sim.OrdnanceType
 import com.happypuppy.carrierfury.ui.ActiveSheet
+import com.happypuppy.carrierfury.ui.CarrierTypography
 import com.happypuppy.carrierfury.ui.ControlButtonStyle
 import com.happypuppy.carrierfury.ui.ControlButtonVisualState
 import com.happypuppy.carrierfury.ui.ControlIcons
@@ -388,7 +389,7 @@ class SortieInputController(
             text = cachedMgAmmoText,
             centerX = mgx,
             centerY = mgy - 16f,
-            scale = 0.38f,
+            scale = CarrierTypography.CONTROL_MG_AMMO,
             color = counterTextColor(mgState),
         )
         GameUiPrimitives.drawCenteredText(
@@ -398,7 +399,7 @@ class SortieInputController(
             text = cachedOrdCountText,
             centerX = ox,
             centerY = oy - 15f,
-            scale = 0.40f,
+            scale = CarrierTypography.CONTROL_ORD_AMMO,
             color = counterTextColor(ordState),
         )
         batch.end()

@@ -15,6 +15,7 @@ import com.happypuppy.carrierfury.sim.OrdnanceType
 import com.happypuppy.carrierfury.sim.ProjectileKind
 import com.happypuppy.carrierfury.sim.SortieSimulation
 import com.happypuppy.carrierfury.sim.WorldConstants
+import com.happypuppy.carrierfury.ui.CarrierTypography
 import com.happypuppy.carrierfury.ui.GameUiPalette
 import com.happypuppy.carrierfury.ui.GameUiPrimitives
 import kotlin.math.PI
@@ -517,8 +518,8 @@ class SortieRenderer(private val sprites: SortieSprites) {
         val showCarrierCue = sim.phase == GamePhase.PLAYING &&
             (hud.lowFuelAlert || hud.engineSeized) &&
             hud.carrierReturnDir != 0
-        val cuePillW = 148f
-        val cuePillH = 26f
+        val cuePillW = 164f
+        val cuePillH = 30f
         val cueCenterY = WorldConstants.HUD_BOTTOM_Y - 96f
         val cuePillX = if (hud.carrierReturnDir < 0) camLeftX + 14f else camRightX - 14f - cuePillW
         val cuePillY = cueCenterY - cuePillH * 0.5f
@@ -562,7 +563,7 @@ class SortieRenderer(private val sprites: SortieSprites) {
                 pop.text,
                 pop.x,
                 pop.y,
-                scale = 0.44f,
+                scale = CarrierTypography.WORLD_POPUP,
                 color = scratchColor,
             )
         }
@@ -582,7 +583,7 @@ class SortieRenderer(private val sprites: SortieSprites) {
                 cueText,
                 textCenterX,
                 cueCenterY,
-                scale = 0.36f,
+                scale = CarrierTypography.WORLD_CARRIER_CUE,
                 color = cueColor,
             )
         }
@@ -596,7 +597,7 @@ class SortieRenderer(private val sprites: SortieSprites) {
                 bannerMessage,
                 camLeftX + worldW * 0.5f,
                 WorldConstants.HUD_BOTTOM_Y - 26f,
-                scale = 0.54f,
+                scale = CarrierTypography.WORLD_BANNER,
                 color = col,
             )
         } else if (hud.lsoGuidance != LsoGuidance.NONE && sim.phase == GamePhase.PLAYING) {
@@ -611,7 +612,7 @@ class SortieRenderer(private val sprites: SortieSprites) {
                 hud.lsoGuidance.label,
                 camLeftX + worldW * 0.5f,
                 WorldConstants.HUD_BOTTOM_Y - 26f,
-                scale = 0.50f,
+                scale = CarrierTypography.WORLD_LSO,
                 color = col,
             )
         }

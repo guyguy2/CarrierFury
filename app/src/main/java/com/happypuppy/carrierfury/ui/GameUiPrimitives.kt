@@ -29,24 +29,6 @@ object GameUiPalette {
     val ACCENT_SUCCESS: Color = Color.valueOf("34D399")
 }
 
-data class HitRect(
-    var x: Float = 0f,
-    var y: Float = 0f,
-    var w: Float = 0f,
-    var h: Float = 0f,
-) {
-    fun set(nx: Float, ny: Float, nw: Float, nh: Float): HitRect {
-        x = nx
-        y = ny
-        w = nw
-        h = nh
-        return this
-    }
-
-    fun contains(px: Float, py: Float): Boolean =
-        px >= x && px <= x + w && py >= y && py <= y + h
-}
-
 object GameUiPrimitives {
     fun enableAlphaBlend() {
         Gdx.gl.glEnable(GL20.GL_BLEND)
