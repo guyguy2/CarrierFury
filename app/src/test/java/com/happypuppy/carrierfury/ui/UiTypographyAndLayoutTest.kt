@@ -150,6 +150,7 @@ class UiTypographyAndLayoutTest {
             assertContained(screen, l.settingsCard, "$tag card")
 
             val controls = listOf(
+                "headerClose" to l.setHeaderCloseRect,
                 "sfx" to l.setSfxRect,
                 "music" to l.setMusicRect,
                 "haptics" to l.setHapticsRect,
@@ -164,20 +165,37 @@ class UiTypographyAndLayoutTest {
             assertDisjoint(controls, tag)
             controls.forEach { (name, rect) -> assertContained(l.settingsCard, rect, "$tag $name") }
 
-            // Check every row label + value fits with generous center gap
+            // Check every row label + value/toggle fits with icon inset and generous center gap
             val colW = l.setSfxRect.w
-            val innerW = colW - CarrierUiLayout.SETTINGS_ROW_INSET * 2f
+            val switchReserve = CarrierUiLayout.SETTINGS_ROW_INSET + CarrierUiLayout.SETTINGS_TOGGLE_SWITCH_W
             for ((label, values) in rows) {
-                for (value in values) {
-                    val combined = textWidth(label, CarrierTypography.SETTINGS_ROW) +
-                        textWidth(value, CarrierTypography.SETTINGS_ROW)
-                    assertTrue(
-                        "$tag row '$label' / '$value' combined=$combined exceeds innerW=$innerW",
-                        combined <= innerW - 16f,
-                    )
+                val hasIcon = label != "Default Mode"
+                val leftPad = if (hasIcon) CarrierUiLayout.SETTINGS_ICON_TEXT_LEFT else CarrierUiLayout.SETTINGS_ROW_INSET
+                val usesSwitch = label in setOf("Sound Effects", "Haptics", "Invert Pitch", "Reduced Motion")
+                if (usesSwitch) {
+                    val labelW = textWidth(label, CarrierTypography.SETTINGS_ROW)
+                    val maxW = colW - leftPad - switchReserve - 10f
+                    assertTrue("$tag switch row '$label' w=$labelW exceeds maxW=$maxW", labelW <= maxW)
+                } else {
+                    val innerW = colW - leftPad - CarrierUiLayout.SETTINGS_ROW_INSET
+                    for (value in values) {
+                        val combined = textWidth(label, CarrierTypography.SETTINGS_ROW) +
+                            textWidth(value, CarrierTypography.SETTINGS_ROW)
+                        assertTrue(
+                            "$tag row '$label' / '$value' combined=$combined exceeds innerW=$innerW",
+                            combined <= innerW - 12f,
+                        )
+                    }
                 }
             }
             assertTrue("$tag row text fits vertically", capHeight(CarrierTypography.SETTINGS_ROW) <= l.setSfxRect.h - 16f)
+
+            // Symmetric clearance between centered title and top-right X close button
+            val titleHalfW = textWidth("SETTINGS", CarrierTypography.SETTINGS_TITLE) * 0.5f
+            assertTrue(
+                "$tag title clears top-right X close button",
+                l.settingsCard.centerX + titleHalfW <= l.setHeaderCloseRect.x - 16f,
+            )
 
             // Section headers and action buttons
             assertTrue(textWidth("AUDIO & FEEDBACK", CarrierTypography.SETTINGS_SECTION_HEADER) <= colW)
@@ -216,6 +234,7 @@ class UiTypographyAndLayoutTest {
             assertContained(screen, l.aboutCard, "$tag card")
 
             val controls = listOf(
+                "headerClose" to l.aboutHeaderCloseRect,
                 "rate" to l.aboutRateRect,
                 "close" to l.aboutCloseRect,
             )
@@ -223,6 +242,10 @@ class UiTypographyAndLayoutTest {
             assertDisjoint(controls, tag)
             controls.forEach { (name, rect) -> assertContained(l.aboutCard, rect, "$tag $name") }
             assertContained(l.aboutCard, l.aboutTrustPillRect, "$tag trustPill")
+            assertTrue(
+                "$tag logo clears top-right X close",
+                l.aboutCard.centerX + CarrierUiLayout.ABOUT_LOGO_SIZE * 0.5f <= l.aboutHeaderCloseRect.x - 16f,
+            )
 
             val maxW = l.aboutCard.w - 32f
             assertTrue(textWidth("CARRIER FURY", CarrierTypography.ABOUT_APP_NAME) <= maxW)
@@ -411,8 +434,15 @@ class UiTypographyAndLayoutTest {
 
             // Flight Brief
             assertContained(fullScreen, l.briefCard, "Brief@$w card")
-            assertMinTouchTargets(listOf("gotIt" to l.briefCloseRect), "Brief@$w")
-            assertContained(l.briefCard, l.briefCloseRect, "Brief@$w gotIt")
+            val briefControls = listOf("headerClose" to l.briefHeaderCloseRect, "gotIt" to l.briefCloseRect)
+            assertMinTouchTargets(briefControls, "Brief@$w")
+            assertDisjoint(briefControls, "Brief@$w")
+            briefControls.forEach { (n, r) -> assertContained(l.briefCard, r, "Brief@$w $n") }
+            val briefTitleHalfW = textWidth("FLIGHT BRIEFING", CarrierTypography.BRIEF_TITLE) * 0.5f
+            assertTrue(
+                "Brief@$w title clears top-right X close button",
+                l.briefCard.centerX + briefTitleHalfW <= l.briefHeaderCloseRect.x - 16f,
+            )
             val briefMaxW = l.briefCard.right - 24f - l.briefTextX
             for (line in briefLines) {
                 assertTrue("Brief@$w '$line' fits card", textWidth(line, CarrierTypography.BRIEF_BODY) <= briefMaxW)

@@ -127,6 +127,7 @@ class CarrierUiLayout(initialWorldWidth: Float = WorldConstants.VIRTUAL_W) {
 
     // Settings sheet geometry (widened 640 -> 720)
     val settingsCard = HitRect()
+    val setHeaderCloseRect = HitRect()
     val setSfxRect = HitRect()
     val setMusicRect = HitRect()
     val setHapticsRect = HitRect()
@@ -165,6 +166,7 @@ class CarrierUiLayout(initialWorldWidth: Float = WorldConstants.VIRTUAL_W) {
 
     // Flight brief sheet geometry
     val briefCard = HitRect()
+    val briefHeaderCloseRect = HitRect()
     val briefCloseRect = HitRect()
     var briefTitleY: Float = 0f
         private set
@@ -174,6 +176,7 @@ class CarrierUiLayout(initialWorldWidth: Float = WorldConstants.VIRTUAL_W) {
 
     // About sheet geometry (widened 480 -> 540, trust pill 296x26 -> 380x34)
     val aboutCard = HitRect()
+    val aboutHeaderCloseRect = HitRect()
     val aboutTrustPillRect = HitRect()
     val aboutRateRect = HitRect()
     val aboutCloseRect = HitRect()
@@ -312,6 +315,12 @@ class CarrierUiLayout(initialWorldWidth: Float = WorldConstants.VIRTUAL_W) {
         setResetScoresRect.set(settingsCol1X, setY + 88f, setColW, rowH)
         setAboutRect.set(settingsCol2X, setY + 88f, setColW, rowH)
         setCloseRect.set(setX + CARD_PAD, setY + 20f, setW - CARD_PAD * 2f, rowH)
+        setHeaderCloseRect.set(
+            settingsCard.right - HEADER_CLOSE_INSET - HEADER_CLOSE_SIZE,
+            settingsCard.top - HEADER_CLOSE_INSET - HEADER_CLOSE_SIZE,
+            HEADER_CLOSE_SIZE,
+            HEADER_CLOSE_SIZE,
+        )
         settingsTitleY = settingsCard.top - 38f
         settingsHeaderY = setY + 362f
 
@@ -333,6 +342,12 @@ class CarrierUiLayout(initialWorldWidth: Float = WorldConstants.VIRTUAL_W) {
         val brX = (worldW - brW) * 0.5f
         val brY = (WorldConstants.VIRTUAL_H - brH) * 0.5f
         briefCard.set(brX, brY, brW, brH)
+        briefHeaderCloseRect.set(
+            briefCard.right - HEADER_CLOSE_INSET - HEADER_CLOSE_SIZE,
+            briefCard.top - HEADER_CLOSE_INSET - HEADER_CLOSE_SIZE,
+            HEADER_CLOSE_SIZE,
+            HEADER_CLOSE_SIZE,
+        )
         briefCloseRect.set(brX + CARD_PAD, brY + 22f, brW - CARD_PAD * 2f, 52f)
         briefTitleY = briefCard.top - 36f
         briefTextX = brX + 28f
@@ -350,6 +365,12 @@ class CarrierUiLayout(initialWorldWidth: Float = WorldConstants.VIRTUAL_W) {
         val abX = (worldW - abW) * 0.5f
         val abY = (WorldConstants.VIRTUAL_H - abH) * 0.5f
         aboutCard.set(abX, abY, abW, abH)
+        aboutHeaderCloseRect.set(
+            aboutCard.right - HEADER_CLOSE_INSET - HEADER_CLOSE_SIZE,
+            aboutCard.top - HEADER_CLOSE_INSET - HEADER_CLOSE_SIZE,
+            HEADER_CLOSE_SIZE,
+            HEADER_CLOSE_SIZE,
+        )
         val abBtnW = (abW - CARD_PAD * 2f - COL_GAP) * 0.5f
         aboutRateRect.set(abX + CARD_PAD, abY + 22f, abBtnW, 50f)
         aboutCloseRect.set(abX + CARD_PAD + abBtnW + COL_GAP, abY + 22f, abBtnW, 50f)
@@ -386,6 +407,11 @@ class CarrierUiLayout(initialWorldWidth: Float = WorldConstants.VIRTUAL_W) {
         const val SETTINGS_CARD_W = 720f
         const val SETTINGS_CARD_H = 446f
         const val SETTINGS_ROW_INSET = 14f
+        const val SETTINGS_ICON_CENTER_OFFSET = 24f
+        const val SETTINGS_ICON_TEXT_LEFT = 42f
+        const val SETTINGS_TOGGLE_SWITCH_W = 44f
+        const val HEADER_CLOSE_SIZE = 48f
+        const val HEADER_CLOSE_INSET = 12f
 
         const val BRIEF_CARD_W = 660f
         const val BRIEF_CARD_H = 398f

@@ -103,7 +103,10 @@ class SortieHudAndModals(
 
         when (activeSheet) {
             ActiveSheet.FLIGHT_BRIEF -> {
-                if (uiLayout.briefCloseRect.contains(wx, wy) || !uiLayout.briefCard.contains(wx, wy)) {
+                if (uiLayout.briefHeaderCloseRect.contains(wx, wy) ||
+                    uiLayout.briefCloseRect.contains(wx, wy) ||
+                    !uiLayout.briefCard.contains(wx, wy)
+                ) {
                     onUiClick()
                     activeSheet = ActiveSheet.NONE
                 }
@@ -114,7 +117,10 @@ class SortieHudAndModals(
                 if (uiLayout.aboutRateRect.contains(wx, wy)) {
                     onUiClick()
                     onRateApp()
-                } else if (uiLayout.aboutCloseRect.contains(wx, wy) || !uiLayout.aboutCard.contains(wx, wy)) {
+                } else if (uiLayout.aboutHeaderCloseRect.contains(wx, wy) ||
+                    uiLayout.aboutCloseRect.contains(wx, wy) ||
+                    !uiLayout.aboutCard.contains(wx, wy)
+                ) {
                     onUiClick()
                     activeSheet = ActiveSheet.NONE
                 }
@@ -176,7 +182,8 @@ class SortieHudAndModals(
                         onUiClick()
                         activeSheet = ActiveSheet.ABOUT
                     }
-                    uiLayout.setCloseRect.contains(wx, wy) -> {
+                    uiLayout.setHeaderCloseRect.contains(wx, wy) ||
+                        uiLayout.setCloseRect.contains(wx, wy) -> {
                         onUiClick()
                         activeSheet = ActiveSheet.NONE
                     }
@@ -511,6 +518,11 @@ class SortieHudAndModals(
 
         GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, WorldConstants.VIRTUAL_H, card, GameUiPalette.ACCENT_PRIMARY)
 
+        val briefIconSize = 18f
+        val briefIconGap = 8f
+        val briefLeft = briefBtn.x + (briefBtn.w - (briefIconSize + briefIconGap + measureTextWidth("FLIGHT BRIEF", CarrierTypography.SECONDARY_BTN))) * 0.5f
+        val settingsLeft = settingsBtn.x + (settingsBtn.w - (briefIconSize + briefIconGap + measureTextWidth("SETTINGS", CarrierTypography.SECONDARY_BTN))) * 0.5f
+
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         val arcSelected = pendingFlightMode == FlightMode.ARCADE_ASSIST
@@ -524,7 +536,15 @@ class SortieHudAndModals(
         )
         GameUiPrimitives.drawButtonFilled(shapes, launchBtn, GameUiPalette.ACCENT_PRIMARY, null, 12f)
         GameUiPrimitives.drawButtonFilled(shapes, briefBtn, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 12f)
+        ControlIcons.drawHelpIcon(
+            shapes, briefLeft + briefIconSize * 0.5f, briefBtn.centerY,
+            GameUiPalette.ACCENT_PRIMARY, GameUiPalette.SURFACE_ELEVATED, scale = 0.72f,
+        )
         GameUiPrimitives.drawButtonFilled(shapes, settingsBtn, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 12f)
+        ControlIcons.drawSettingsGearIcon(
+            shapes, settingsLeft + briefIconSize * 0.5f, settingsBtn.centerY,
+            GameUiPalette.ACCENT_PRIMARY, GameUiPalette.SURFACE_ELEVATED, scale = 0.72f,
+        )
         shapes.end()
 
         batch.begin()
@@ -556,8 +576,8 @@ class SortieHudAndModals(
         GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "BEST: ${progress.classicHighScore} (${progress.bestRankFor(FlightMode.CLASSIC_AMIGA).shortTitle})", kx, classicCard.y + CarrierUiLayout.MODE_BEST_OFFSET_Y, CarrierTypography.TITLE_MODE_BEST, GameUiPalette.TEXT_PRIMARY)
 
         GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "LAUNCH SORTIE (${pendingFlightMode.shortTag})", launchBtn.centerX, launchBtn.centerY, CarrierTypography.PRIMARY_CTA, GameUiPalette.TEXT_ON_ACCENT)
-        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "FLIGHT BRIEF", briefBtn.centerX, briefBtn.centerY, CarrierTypography.SECONDARY_BTN, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "SETTINGS", settingsBtn.centerX, settingsBtn.centerY, CarrierTypography.SECONDARY_BTN, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, sprites.font, layout, "FLIGHT BRIEF", briefLeft + briefIconSize + briefIconGap, briefBtn.centerY, CarrierTypography.SECONDARY_BTN, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, sprites.font, layout, "SETTINGS", settingsLeft + briefIconSize + briefIconGap, settingsBtn.centerY, CarrierTypography.SECONDARY_BTN, GameUiPalette.TEXT_PRIMARY)
         batch.end()
     }
 
@@ -644,22 +664,31 @@ class SortieHudAndModals(
         val btn3 = uiLayout.pauseSettingsRect
         val btn4 = uiLayout.pauseMenuRect
 
+        val iconSize = 18f
+        val iconGap = 8f
+        val rstLeft = btn2.x + (btn2.w - (iconSize + iconGap + measureTextWidth("RESTART CAMPAIGN", CarrierTypography.SECONDARY_BTN))) * 0.5f
+        val setLeft = btn3.x + (btn3.w - (iconSize + iconGap + measureTextWidth("SETTINGS", CarrierTypography.SECONDARY_BTN))) * 0.5f
+        val menuLeft = btn4.x + (btn4.w - (iconSize + iconGap + measureTextWidth("MAIN MENU", CarrierTypography.SECONDARY_BTN))) * 0.5f
+
         GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, WorldConstants.HUD_BOTTOM_Y, card, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, btn1, GameUiPalette.ACCENT_PRIMARY, null, 12f)
         GameUiPrimitives.drawButtonFilled(shapes, btn2, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 12f)
+        ControlIcons.drawRestartIcon(shapes, rstLeft + iconSize * 0.5f, btn2.centerY, GameUiPalette.TEXT_PRIMARY, scale = 0.72f)
         GameUiPrimitives.drawButtonFilled(shapes, btn3, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 12f)
+        ControlIcons.drawSettingsGearIcon(shapes, setLeft + iconSize * 0.5f, btn3.centerY, GameUiPalette.ACCENT_PRIMARY, GameUiPalette.SURFACE_ELEVATED, scale = 0.72f)
         GameUiPrimitives.drawButtonFilled(shapes, btn4, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 12f)
+        ControlIcons.drawHomeIcon(shapes, menuLeft + iconSize * 0.5f, btn4.centerY, GameUiPalette.TEXT_SECONDARY, GameUiPalette.SURFACE_ELEVATED, scale = 0.70f)
         shapes.end()
 
         batch.begin()
         GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "SORTIE PAUSED", card.centerX, uiLayout.pauseTitleY, CarrierTypography.MODAL_TITLE, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "${hud.rank.title}  |  SCORE ${hud.score}", card.centerX, uiLayout.pauseSubtitleY, CarrierTypography.MODAL_BODY, GameUiPalette.TEXT_SECONDARY)
         GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "RESUME", btn1.centerX, btn1.centerY, CarrierTypography.PRIMARY_CTA, GameUiPalette.TEXT_ON_ACCENT)
-        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "RESTART CAMPAIGN", btn2.centerX, btn2.centerY, CarrierTypography.SECONDARY_BTN, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "SETTINGS", btn3.centerX, btn3.centerY, CarrierTypography.SECONDARY_BTN, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "MAIN MENU", btn4.centerX, btn4.centerY, CarrierTypography.SECONDARY_BTN, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawLeftText(batch, sprites.font, layout, "RESTART CAMPAIGN", rstLeft + iconSize + iconGap, btn2.centerY, CarrierTypography.SECONDARY_BTN, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, sprites.font, layout, "SETTINGS", setLeft + iconSize + iconGap, btn3.centerY, CarrierTypography.SECONDARY_BTN, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, sprites.font, layout, "MAIN MENU", menuLeft + iconSize + iconGap, btn4.centerY, CarrierTypography.SECONDARY_BTN, GameUiPalette.TEXT_SECONDARY)
         batch.end()
     }
 
@@ -669,11 +698,16 @@ class SortieHudAndModals(
         val nextBtn = uiLayout.missionNextRect
         val menuBtn = uiLayout.missionMenuRect
 
+        val menuIconSize = 18f
+        val menuIconGap = 8f
+        val menuLeft = menuBtn.x + (menuBtn.w - (menuIconSize + menuIconGap + measureTextWidth("MAIN MENU", CarrierTypography.SECONDARY_BTN))) * 0.5f
+
         GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, WorldConstants.HUD_BOTTOM_Y, card, GameUiPalette.ACCENT_SUCCESS)
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, nextBtn, GameUiPalette.ACCENT_SUCCESS, null, 12f)
         GameUiPrimitives.drawButtonFilled(shapes, menuBtn, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 12f)
+        ControlIcons.drawHomeIcon(shapes, menuLeft + menuIconSize * 0.5f, menuBtn.centerY, GameUiPalette.TEXT_PRIMARY, GameUiPalette.SURFACE_ELEVATED, scale = 0.70f)
         shapes.end()
 
         batch.begin()
@@ -686,7 +720,7 @@ class SortieHudAndModals(
             GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, lifeTxt, card.centerX, uiLayout.missionFooterY, CarrierTypography.MODAL_BODY, GameUiPalette.ACCENT_WARN)
         }
         GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "NEXT SORTIE", nextBtn.centerX, nextBtn.centerY, CarrierTypography.PRIMARY_CTA, GameUiPalette.TEXT_ON_ACCENT)
-        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "MAIN MENU", menuBtn.centerX, menuBtn.centerY, CarrierTypography.SECONDARY_BTN, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, sprites.font, layout, "MAIN MENU", menuLeft + menuIconSize + menuIconGap, menuBtn.centerY, CarrierTypography.SECONDARY_BTN, GameUiPalette.TEXT_PRIMARY)
         batch.end()
     }
 
@@ -695,11 +729,16 @@ class SortieHudAndModals(
         val playAgainBtn = uiLayout.gameOverPlayAgainRect
         val menuBtn = uiLayout.gameOverMenuRect
 
+        val menuIconSize = 18f
+        val menuIconGap = 8f
+        val menuLeft = menuBtn.x + (menuBtn.w - (menuIconSize + menuIconGap + measureTextWidth("MAIN MENU", CarrierTypography.SECONDARY_BTN))) * 0.5f
+
         GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, WorldConstants.HUD_BOTTOM_Y, card, GameUiPalette.ACCENT_DANGER)
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, playAgainBtn, GameUiPalette.ACCENT_PRIMARY, null, 12f)
         GameUiPrimitives.drawButtonFilled(shapes, menuBtn, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 12f)
+        ControlIcons.drawHomeIcon(shapes, menuLeft + menuIconSize * 0.5f, menuBtn.centerY, GameUiPalette.TEXT_PRIMARY, GameUiPalette.SURFACE_ELEVATED, scale = 0.70f)
         shapes.end()
 
         batch.begin()
@@ -713,16 +752,22 @@ class SortieHudAndModals(
             GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "${hud.rank.title} (${hud.flightMode.shortTag})", card.centerX, uiLayout.gameOverStatusY, CarrierTypography.MODAL_BODY, GameUiPalette.ACCENT_WARN)
         }
         GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "PLAY AGAIN", playAgainBtn.centerX, playAgainBtn.centerY, CarrierTypography.PRIMARY_CTA, GameUiPalette.TEXT_ON_ACCENT)
-        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "MAIN MENU", menuBtn.centerX, menuBtn.centerY, CarrierTypography.SECONDARY_BTN, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, sprites.font, layout, "MAIN MENU", menuLeft + menuIconSize + menuIconGap, menuBtn.centerY, CarrierTypography.SECONDARY_BTN, GameUiPalette.TEXT_PRIMARY)
         batch.end()
     }
 
     private fun renderSettingsSheet(batch: SpriteBatch, shapes: ShapeRenderer, s: SettingsData) {
         val card = uiLayout.settingsCard
+        val headerClose = uiLayout.setHeaderCloseRect
         val resetBtn = uiLayout.setResetScoresRect
         val aboutBtn = uiLayout.setAboutRect
         val closeBtn = uiLayout.setCloseRect
         val neutralRects = uiLayout.settingsNeutralRects
+        val iconOff = CarrierUiLayout.SETTINGS_ICON_CENTER_OFFSET
+        val inset = CarrierUiLayout.SETTINGS_ROW_INSET
+        val aboutIconSize = 18f
+        val aboutIconGap = 8f
+        val aboutPairLeft = aboutBtn.x + (aboutBtn.w - (aboutIconSize + aboutIconGap + measureTextWidth("ABOUT CARRIER FURY", CarrierTypography.SETTINGS_SECONDARY_BTN))) * 0.5f
 
         GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, WorldConstants.VIRTUAL_H, card, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.enableAlphaBlend()
@@ -732,6 +777,48 @@ class SortieHudAndModals(
         }
         GameUiPrimitives.drawButtonFilled(shapes, resetBtn, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_DANGER, 12f)
         GameUiPrimitives.drawButtonFilled(shapes, closeBtn, GameUiPalette.ACCENT_PRIMARY, null, 12f)
+        // Top-right X close icon button
+        GameUiPrimitives.drawButtonFilled(shapes, headerClose, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 10f)
+        ControlIcons.drawCloseIcon(shapes, headerClose.centerX, headerClose.centerY, GameUiPalette.TEXT_PRIMARY, scale = 0.90f)
+
+        // Leading category icons (with muted slash when OFF)
+        ControlIcons.drawSpeakerIcon(
+            shapes, uiLayout.setSfxRect.x + iconOff, uiLayout.setSfxRect.centerY,
+            if (s.soundEnabled) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.ACCENT_DANGER,
+            muted = !s.soundEnabled, scale = 0.85f,
+        )
+        val musicOn = s.musicMode != MusicMode.OFF
+        ControlIcons.drawMusicNoteIcon(
+            shapes, uiLayout.setMusicRect.x + iconOff, uiLayout.setMusicRect.centerY,
+            if (musicOn) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.ACCENT_DANGER,
+            muted = !musicOn, scale = 0.85f,
+        )
+        ControlIcons.drawHapticsIcon(
+            shapes, uiLayout.setHapticsRect.x + iconOff, uiLayout.setHapticsRect.centerY,
+            if (s.hapticsEnabled) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.ACCENT_DANGER,
+            GameUiPalette.SURFACE_ELEVATED,
+            muted = !s.hapticsEnabled, scale = 0.85f,
+        )
+        ControlIcons.drawPitchInvertIcon(
+            shapes, uiLayout.setInvertPitchRect.x + iconOff, uiLayout.setInvertPitchRect.centerY,
+            if (s.invertPitch) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.TEXT_SECONDARY,
+            inverted = s.invertPitch, scale = 0.88f,
+        )
+        ControlIcons.drawMotionIcon(
+            shapes, uiLayout.setReducedMotionRect.x + iconOff, uiLayout.setReducedMotionRect.centerY,
+            if (s.reducedMotion) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.TEXT_SECONDARY,
+            reduced = s.reducedMotion, scale = 0.85f,
+        )
+        ControlIcons.drawInfoIcon(
+            shapes, aboutPairLeft + aboutIconSize * 0.5f, aboutBtn.centerY,
+            GameUiPalette.ACCENT_PRIMARY, GameUiPalette.SURFACE_ELEVATED, scale = 0.72f,
+        )
+
+        // Pill toggle switches on the 4 boolean rows
+        ControlIcons.drawToggleSwitch(shapes, uiLayout.setSfxRect.right - inset, uiLayout.setSfxRect.centerY, s.soundEnabled)
+        ControlIcons.drawToggleSwitch(shapes, uiLayout.setHapticsRect.right - inset, uiLayout.setHapticsRect.centerY, s.hapticsEnabled)
+        ControlIcons.drawToggleSwitch(shapes, uiLayout.setInvertPitchRect.right - inset, uiLayout.setInvertPitchRect.centerY, s.invertPitch)
+        ControlIcons.drawToggleSwitch(shapes, uiLayout.setReducedMotionRect.right - inset, uiLayout.setReducedMotionRect.centerY, s.reducedMotion)
         shapes.end()
 
         batch.begin()
@@ -739,22 +826,36 @@ class SortieHudAndModals(
         GameUiPrimitives.drawLeftText(batch, sprites.font, layout, "AUDIO & FEEDBACK", uiLayout.settingsCol1X, uiLayout.settingsHeaderY, CarrierTypography.SETTINGS_SECTION_HEADER, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawLeftText(batch, sprites.font, layout, "FLIGHT & ACCESSIBILITY", uiLayout.settingsCol2X, uiLayout.settingsHeaderY, CarrierTypography.SETTINGS_SECTION_HEADER, GameUiPalette.ACCENT_PRIMARY)
 
-        drawToggleRow(batch, uiLayout.setSfxRect, "Sound Effects", if (s.soundEnabled) "ON" else "OFF", s.soundEnabled)
-        drawToggleRow(batch, uiLayout.setMusicRect, "Music", s.musicMode.label, s.musicMode != MusicMode.OFF)
-        drawToggleRow(batch, uiLayout.setHapticsRect, "Haptics", if (s.hapticsEnabled) "ON" else "OFF", s.hapticsEnabled)
+        val iconTextLeft = CarrierUiLayout.SETTINGS_ICON_TEXT_LEFT
+        GameUiPrimitives.drawLeftText(batch, sprites.font, layout, "Sound Effects", uiLayout.setSfxRect.x + iconTextLeft, uiLayout.setSfxRect.centerY, CarrierTypography.SETTINGS_ROW, GameUiPalette.TEXT_PRIMARY)
+        drawToggleRow(batch, uiLayout.setMusicRect, "Music", s.musicMode.label, musicOn, leftInset = iconTextLeft)
+        GameUiPrimitives.drawLeftText(batch, sprites.font, layout, "Haptics", uiLayout.setHapticsRect.x + iconTextLeft, uiLayout.setHapticsRect.centerY, CarrierTypography.SETTINGS_ROW, GameUiPalette.TEXT_PRIMARY)
         drawToggleRow(batch, uiLayout.setDefaultModeRect, "Default Mode", s.defaultFlightMode.shortTag, true)
-        drawToggleRow(batch, uiLayout.setInvertPitchRect, "Invert Pitch", if (s.invertPitch) "ON" else "OFF", s.invertPitch)
-        drawToggleRow(batch, uiLayout.setReducedMotionRect, "Reduced Motion", if (s.reducedMotion) "ON" else "OFF", s.reducedMotion)
+        GameUiPrimitives.drawLeftText(batch, sprites.font, layout, "Invert Pitch", uiLayout.setInvertPitchRect.x + iconTextLeft, uiLayout.setInvertPitchRect.centerY, CarrierTypography.SETTINGS_ROW, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, sprites.font, layout, "Reduced Motion", uiLayout.setReducedMotionRect.x + iconTextLeft, uiLayout.setReducedMotionRect.centerY, CarrierTypography.SETTINGS_ROW, GameUiPalette.TEXT_PRIMARY)
 
         GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "RESET HIGH SCORES", resetBtn.centerX, resetBtn.centerY, CarrierTypography.SETTINGS_SECONDARY_BTN, GameUiPalette.ACCENT_DANGER)
-        GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "ABOUT CARRIER FURY", aboutBtn.centerX, aboutBtn.centerY, CarrierTypography.SETTINGS_SECONDARY_BTN, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, sprites.font, layout, "ABOUT CARRIER FURY", aboutPairLeft + aboutIconSize + aboutIconGap, aboutBtn.centerY, CarrierTypography.SETTINGS_SECONDARY_BTN, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "DONE", closeBtn.centerX, closeBtn.centerY, CarrierTypography.PRIMARY_CTA, GameUiPalette.TEXT_ON_ACCENT)
         batch.end()
     }
 
-    private fun drawToggleRow(batch: SpriteBatch, r: HitRect, label: String, value: String, active: Boolean) {
+    private fun measureTextWidth(text: String, scale: Float): Float {
+        sprites.font.data.setScale(scale)
+        layout.setText(sprites.font, text)
+        return layout.width
+    }
+
+    private fun drawToggleRow(
+        batch: SpriteBatch,
+        r: HitRect,
+        label: String,
+        value: String,
+        active: Boolean,
+        leftInset: Float = CarrierUiLayout.SETTINGS_ROW_INSET,
+    ) {
         val inset = CarrierUiLayout.SETTINGS_ROW_INSET
-        GameUiPrimitives.drawLeftText(batch, sprites.font, layout, label, r.x + inset, r.centerY, CarrierTypography.SETTINGS_ROW, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, sprites.font, layout, label, r.x + leftInset, r.centerY, CarrierTypography.SETTINGS_ROW, GameUiPalette.TEXT_PRIMARY)
         val col = if (active) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.TEXT_SECONDARY
         GameUiPrimitives.drawRightText(batch, sprites.font, layout, value, r.right - inset, r.centerY, CarrierTypography.SETTINGS_ROW, col)
     }
@@ -781,6 +882,7 @@ class SortieHudAndModals(
 
     private fun renderFlightBriefSheet(batch: SpriteBatch, shapes: ShapeRenderer) {
         val card = uiLayout.briefCard
+        val headerClose = uiLayout.briefHeaderCloseRect
         val closeBtn = uiLayout.briefCloseRect
         val tx = uiLayout.briefTextX
         val lineYs = uiLayout.briefLineYs
@@ -788,6 +890,8 @@ class SortieHudAndModals(
         GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, WorldConstants.VIRTUAL_H, card, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
+        GameUiPrimitives.drawButtonFilled(shapes, headerClose, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 10f)
+        ControlIcons.drawCloseIcon(shapes, headerClose.centerX, headerClose.centerY, GameUiPalette.TEXT_PRIMARY, scale = 0.90f)
         GameUiPrimitives.drawButtonFilled(shapes, closeBtn, GameUiPalette.ACCENT_PRIMARY, null, 12f)
         shapes.end()
 
@@ -806,6 +910,7 @@ class SortieHudAndModals(
 
     private fun renderAboutSheet(batch: SpriteBatch, shapes: ShapeRenderer) {
         val card = uiLayout.aboutCard
+        val headerClose = uiLayout.aboutHeaderCloseRect
         val trustPill = uiLayout.aboutTrustPillRect
         val rateBtn = uiLayout.aboutRateRect
         val closeBtn = uiLayout.aboutCloseRect
@@ -813,6 +918,8 @@ class SortieHudAndModals(
         GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, WorldConstants.VIRTUAL_H, card, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
+        GameUiPrimitives.drawButtonFilled(shapes, headerClose, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 10f)
+        ControlIcons.drawCloseIcon(shapes, headerClose.centerX, headerClose.centerY, GameUiPalette.TEXT_PRIMARY, scale = 0.90f)
         GameUiPrimitives.drawRoundedRectFilled(
             shapes,
             trustPill.x, trustPill.y, trustPill.w, trustPill.h,
