@@ -69,8 +69,9 @@ object CarrierDeckSystem {
         if (player.onDeck) return DeckOutcome.NONE
         if (player.waveOffCooldown > 0f) return DeckOutcome.NONE
 
-        // Check collision with carrier island superstructure (x = 455..510, y = 92..162)
-        if (player.x in WorldConstants.CARRIER_ISLAND_MIN_X..WorldConstants.CARRIER_ISLAND_MAX_X &&
+        // Check collision with carrier island superstructure (x = 370..430, y = 100..150)
+        if (player.towerClearanceTimer <= 0f &&
+            player.x in WorldConstants.CARRIER_ISLAND_MIN_X..WorldConstants.CARRIER_ISLAND_MAX_X &&
             player.y in (WorldConstants.CARRIER_DECK_Y + 8f)..WorldConstants.CARRIER_ISLAND_TOP_Y
         ) {
             events += GameEvent.ExplosionLarge(player.x, player.y)
@@ -112,6 +113,7 @@ object CarrierDeckSystem {
                 player.vy = 55f
                 player.pitchDeg = 12f
                 player.waveOffCooldown = 0.65f
+                player.towerClearanceTimer = 1.8f
                 events += GameEvent.BannerCue("PULL UP - TOO FAST!", isWarning = true)
                 return DeckOutcome.WAVE_OFF
             }
@@ -137,6 +139,7 @@ object CarrierDeckSystem {
         player.gearDown = true
         player.isStalling = false
         player.flipTimer = 0f
+        player.towerClearanceTimer = 0f
     }
 
     fun refillInHangar(player: PlayerState, selectedOrdnance: OrdnanceType) {

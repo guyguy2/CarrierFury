@@ -134,4 +134,49 @@ class SpriteAssetsIntegrityTest {
             assertEquals("$name has $magentaLeakCount unmasked pure magenta pixels", 0, magentaLeakCount)
         }
     }
+
+    @Test
+    fun carrierIslandHitboxAlignsWithRenderedDauntlessSuperstructure() {
+        val file = File(resolveSpritesDir(), "carrier_dauntless.png")
+        assertTrue("Missing carrier_dauntless.png", file.isFile)
+        val img: BufferedImage = ImageIO.read(file)
+
+        // SortieRenderer draws carrier_dauntless at x=100, y=SEA_Y-11 (47), w=470, h=104 (Y-up)
+        val drawX = 100f
+        val drawY = WorldConstants.SEA_Y - 11f
+        val drawW = 470f
+        val drawH = 104f
+        val towerFloorY = WorldConstants.CARRIER_DECK_Y + 8f
+
+        var minX = Float.POSITIVE_INFINITY
+        var maxX = Float.NEGATIVE_INFINITY
+        var topY = Float.NEGATIVE_INFINITY
+        for (py in 0 until img.height) {
+            val wy = drawY + ((img.height - 1 - py) / img.height.toFloat()) * drawH
+            if (wy <= towerFloorY) continue
+            for (px in 0 until img.width) {
+                val alpha = (img.getRGB(px, py) ushr 24) and 0xFF
+                if (alpha > 24) {
+                    val wx = drawX + (px / img.width.toFloat()) * drawW
+                    if (wx < minX) minX = wx
+                    if (wx > maxX) maxX = wx
+                    if (wy > topY) topY = wy
+                }
+            }
+        }
+
+        assertTrue("Expected opaque carrier superstructure pixels above y=$towerFloorY", minX < maxX)
+        assertTrue(
+            "CARRIER_ISLAND_MIN_X=${WorldConstants.CARRIER_ISLAND_MIN_X} must align within 10u of sprite minX=$minX",
+            kotlin.math.abs(WorldConstants.CARRIER_ISLAND_MIN_X - minX) <= 10f,
+        )
+        assertTrue(
+            "CARRIER_ISLAND_MAX_X=${WorldConstants.CARRIER_ISLAND_MAX_X} must align within 10u of sprite maxX=$maxX",
+            kotlin.math.abs(WorldConstants.CARRIER_ISLAND_MAX_X - maxX) <= 10f,
+        )
+        assertTrue(
+            "CARRIER_ISLAND_TOP_Y=${WorldConstants.CARRIER_ISLAND_TOP_Y} must align within 10u of sprite topY=$topY",
+            kotlin.math.abs(WorldConstants.CARRIER_ISLAND_TOP_Y - topY) <= 10f,
+        )
+    }
 }

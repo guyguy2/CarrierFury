@@ -6,7 +6,6 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.happypuppy.carrierfury.sim.SkyBiome
 import com.happypuppy.carrierfury.sim.WorldConstants
 import com.happypuppy.carrierfury.ui.GameUiPrimitives
-import kotlin.math.max
 import kotlin.math.sin
 
 /**
@@ -18,6 +17,7 @@ class OceanAndSkyRenderer(private val sprites: SortieSprites) {
     private val midOcean = Color(0.08f, 0.25f, 0.44f, 1f)
     private val crestHighlight = Color(0.36f, 0.72f, 0.88f, 0.55f)
     private val nightCrest = Color(0.22f, 0.42f, 0.68f, 0.45f)
+    private val backdropRect = BackdropCoverMath.DrawRect()
 
     fun renderBackdropAndClouds(
         batch: SpriteBatch,
@@ -29,17 +29,22 @@ class OceanAndSkyRenderer(private val sprites: SortieSprites) {
         animTime: Float,
     ) {
         val tex = sprites.backdropFor(biome)
-        val scale = max(worldW / tex.width.toFloat(), worldH / tex.height.toFloat())
-        val drawW = tex.width * scale
-        val drawH = tex.height * scale
-        val parallaxShift = ((camLeftX / max(theaterWidth, 1f)) - 0.5f) * 32f
+        BackdropCoverMath.computeCoverBackdrop(
+            texW = tex.width.toFloat(),
+            texH = tex.height.toFloat(),
+            camLeftX = camLeftX,
+            worldW = worldW,
+            worldH = worldH,
+            theaterWidth = theaterWidth,
+            out = backdropRect,
+        )
         batch.setColor(0.96f, 0.96f, 0.98f, 1f)
         batch.draw(
             tex,
-            camLeftX + (worldW - drawW) * 0.5f - parallaxShift * 0.25f,
-            (worldH - drawH) * 0.5f,
-            drawW,
-            drawH,
+            backdropRect.x,
+            backdropRect.y,
+            backdropRect.w,
+            backdropRect.h,
         )
 
         // Parallax clouds in the concealment band (y = 430..480)
@@ -89,9 +94,9 @@ class OceanAndSkyRenderer(private val sprites: SortieSprites) {
         }
 
         shapes.color = deepOcean
-        shapes.rect(camLeftX - 16f, 0f, worldW + 32f, WorldConstants.SEA_Y - 12f)
+        shapes.rect(camLeftX - 24f, -16f, worldW + 48f, WorldConstants.SEA_Y - 12f + 16f)
         shapes.color = midOcean
-        shapes.rect(camLeftX - 16f, WorldConstants.SEA_Y - 12f, worldW + 32f, 12f)
+        shapes.rect(camLeftX - 24f, WorldConstants.SEA_Y - 12f, worldW + 48f, 12f)
 
         // Animated scrolling wave crests along surface
         val crestColor = if (biome == SkyBiome.NIGHT) nightCrest else crestHighlight

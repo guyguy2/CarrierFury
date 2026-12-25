@@ -20,6 +20,7 @@ import com.happypuppy.carrierfury.sim.SortieSimulation
 import com.happypuppy.carrierfury.sim.WorldConstants
 import com.happypuppy.carrierfury.ui.ActiveSheet
 import com.happypuppy.carrierfury.ui.AppBuildInfo
+import com.happypuppy.carrierfury.ui.SafeInsetsPx
 import com.happypuppy.carrierfury.ui.SortieHudAndModals
 import com.happypuppy.carrierfury.ui.StartupSplashController
 import kotlin.math.sin
@@ -32,6 +33,7 @@ class CarrierFuryGdxGame(
     private val buildInfo: AppBuildInfo,
     private val onRateApp: () -> Unit = {},
     private val onFirstFrameRendered: () -> Unit = {},
+    private val safeInsetsPxProvider: () -> SafeInsetsPx = { SafeInsetsPx.ZERO },
 ) : ApplicationAdapter() {
 
     private lateinit var worldCam: OrthographicCamera
@@ -55,6 +57,13 @@ class CarrierFuryGdxGame(
 
     private var firstFrameNotified = false
     private var shakeTime = 0f
+
+    private var lastScreenWidthPx = 0
+    private var lastScreenHeightPx = 0
+    private var lastInsetLeftPx = -1
+    private var lastInsetRightPx = -1
+    private var lastInsetTopPx = -1
+    private var lastInsetBottomPx = -1
 
     override fun create() {
         worldCam = OrthographicCamera()
@@ -81,15 +90,18 @@ class CarrierFuryGdxGame(
             simProvider = { engine.simulation },
             onStartCampaign = { mode ->
                 renderer.resetPools()
+                audio.resetTrauma()
                 engine.simulation.startNewCampaign(mode, startMissionIndex = 0)
                 engine.snapCameraToPlayer(worldViewport.worldWidth)
             },
             onLaunchFromHangar = { ord ->
+                audio.resetTrauma()
                 engine.simulation.launchFromHangar(ord)
                 engine.snapCameraToPlayer(worldViewport.worldWidth)
             },
             onPauseGame = {
                 engine.simulation.pauseGame()
+                audio.resetTrauma()
                 audio.stopAllLoopsAndMusic()
             },
             onResumeGame = {
@@ -97,16 +109,19 @@ class CarrierFuryGdxGame(
             },
             onRestartMission = {
                 renderer.resetPools()
+                audio.resetTrauma()
                 engine.simulation.restartCurrentCampaign()
                 engine.snapCameraToPlayer(worldViewport.worldWidth)
             },
             onAdvanceMission = {
                 renderer.resetPools()
+                audio.resetTrauma()
                 engine.simulation.advanceToNextMission()
                 engine.snapCameraToPlayer(worldViewport.worldWidth)
             },
             onReturnToTitle = {
                 renderer.resetPools()
+                audio.resetTrauma()
                 audio.stopAllLoopsAndMusic()
                 engine.simulation.returnToReady()
             },
@@ -137,6 +152,7 @@ class CarrierFuryGdxGame(
                 when (s.phase) {
                     GamePhase.PLAYING -> {
                         s.pauseGame()
+                        audio.resetTrauma()
                         audio.stopAllLoopsAndMusic()
                     }
                     GamePhase.PAUSED -> if (hudAndModals.activeSheet == ActiveSheet.NONE) {
@@ -153,6 +169,7 @@ class CarrierFuryGdxGame(
                     hudAndModals.activeSheet != ActiveSheet.NONE -> hudAndModals.closeSheet()
                     s.phase == GamePhase.PLAYING -> {
                         s.pauseGame()
+                        audio.resetTrauma()
                         audio.stopAllLoopsAndMusic()
                     }
                     s.phase == GamePhase.PAUSED -> s.resumeGame()
@@ -166,14 +183,42 @@ class CarrierFuryGdxGame(
     }
 
     override fun resize(width: Int, height: Int) {
+        lastScreenWidthPx = width
+        lastScreenHeightPx = height
         worldViewport.update(width, height, false)
         uiViewport.update(width, height, true)
-        hudAndModals.updateLayout(uiViewport.worldWidth)
-        inputController.updateLayout(uiViewport.worldWidth)
+        applyResponsiveLayout(force = true)
         engine.snapCameraToPlayer(worldViewport.worldWidth)
     }
 
+    private fun applyResponsiveLayout(force: Boolean) {
+        val raw = safeInsetsPxProvider()
+        if (!force &&
+            raw.left == lastInsetLeftPx &&
+            raw.right == lastInsetRightPx &&
+            raw.top == lastInsetTopPx &&
+            raw.bottom == lastInsetBottomPx
+        ) {
+            return
+        }
+        lastInsetLeftPx = raw.left
+        lastInsetRightPx = raw.right
+        lastInsetTopPx = raw.top
+        lastInsetBottomPx = raw.bottom
+
+        val safeWorld = raw.toWorldUnits(
+            screenWidthPx = lastScreenWidthPx,
+            screenHeightPx = lastScreenHeightPx,
+            worldW = uiViewport.worldWidth,
+            worldH = uiViewport.worldHeight,
+        )
+        hudAndModals.updateLayout(uiViewport.worldWidth, uiViewport.worldHeight, safeWorld)
+        inputController.updateLayout(uiViewport.worldWidth, safeWorld)
+    }
+
     override fun render() {
+        applyResponsiveLayout(force = false)
+
         val rawDt = Gdx.graphics.deltaTime.coerceIn(0f, 0.05f)
         val sim = engine.simulation
         val settings = sim.progress.settings
@@ -202,7 +247,9 @@ class CarrierFuryGdxGame(
         frameEvents.clear()
         engine.drainEvents(frameEvents)
         renderer.consumeEvents(frameEvents)
-        renderer.stepVisuals(rawDt, sim)
+        if (sim.phase != GamePhase.PAUSED) {
+            renderer.stepVisuals(rawDt, sim)
+        }
         hudAndModals.stepAnimation(rawDt)
 
         val engineRunning = sim.player.fuel > 0f && !sim.player.engineSeized
@@ -220,9 +267,11 @@ class CarrierFuryGdxGame(
 
         val hud = engine.currentHud()
 
-        // Screen shake offset
-        shakeTime += rawDt * 42f
-        val shakeMag = if (reducedMotion) 0f else audio.trauma * audio.trauma * 9f
+        // Screen shake offset (frozen/zeroed while paused or showing any non-PLAYING modal)
+        if (sim.phase == GamePhase.PLAYING) {
+            shakeTime += rawDt * 42f
+        }
+        val shakeMag = if (reducedMotion || sim.phase != GamePhase.PLAYING) 0f else audio.trauma * audio.trauma * 9f
         val shakeX = if (shakeMag > 0.01f) sin(shakeTime.toDouble()).toFloat() * shakeMag else 0f
         val shakeY = if (shakeMag > 0.01f) sin((shakeTime * 1.37f).toDouble()).toFloat() * shakeMag else 0f
 
@@ -262,6 +311,7 @@ class CarrierFuryGdxGame(
             hud = hud,
             splash = splashController,
             progress = sim.progress,
+            reducedMotion = reducedMotion,
         )
 
         if (!firstFrameNotified) {
@@ -273,6 +323,7 @@ class CarrierFuryGdxGame(
     override fun pause() {
         inputController.clearActivePointers()
         engine.simulation.pauseGame()
+        audio.resetTrauma()
         audio.stopAllLoopsAndMusic()
         repository.saveProgress(engine.simulation.progress)
     }

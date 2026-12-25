@@ -342,14 +342,14 @@ object EnemyAndFleetAi {
         events: MutableList<GameEvent>,
         dt: Float,
     ) {
-        carrier.attackAlertTimer = maxOf(carrier.attackAlertTimer, 0.25f)
-        if (carrier.klaxonCooldown <= 0f) {
-            carrier.klaxonCooldown = 4.5f
-            events += GameEvent.CarrierKlaxon
-            events += GameEvent.BannerCue("CARRIER UNDER ATTACK!", isWarning = true)
-        }
-
         if (!plane.hasDroppedTorpedo) {
+            carrier.attackAlertTimer = maxOf(carrier.attackAlertTimer, 0.25f)
+            if (carrier.klaxonCooldown <= 0f) {
+                carrier.klaxonCooldown = 4.5f
+                events += GameEvent.CarrierKlaxon
+                events += GameEvent.BannerCue("CARRIER UNDER ATTACK!", isWarning = true)
+            }
+
             // Fly west toward drop point ~950 u east of USS Dauntless
             plane.facingDir = -1
             plane.vx = -plane.kind.cruiseSpeed
@@ -382,7 +382,7 @@ object EnemyAndFleetAi {
             plane.vy = 55f
             plane.x += plane.vx * dt
             plane.y += plane.vy * dt
-            if (plane.x > worldWidth + 120f) {
+            if (plane.x > worldWidth + 120f || plane.y > WorldConstants.VIRTUAL_H + 60f) {
                 plane.alive = false
             }
         }

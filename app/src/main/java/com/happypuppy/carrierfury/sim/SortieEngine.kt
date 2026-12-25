@@ -42,9 +42,7 @@ class SortieEngine(
         }
 
         updateCamera(dt, viewportWorldWidth)
-        val candidate = simulation.buildHudSnapshot(cameraCenterX, viewportWorldWidth * 0.5f)
-        if (candidate != lastSnapshot) {
-            lastSnapshot = candidate
+        if (simulation.updateHudSnapshot(lastSnapshot, cameraCenterX, viewportWorldWidth * 0.5f)) {
             hudDirty = true
         }
     }

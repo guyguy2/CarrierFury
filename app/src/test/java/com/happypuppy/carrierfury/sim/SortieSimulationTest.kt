@@ -1,8 +1,10 @@
 package com.happypuppy.carrierfury.sim
 
+import com.happypuppy.carrierfury.render.BackdropCoverMath
 import com.happypuppy.carrierfury.ui.StartupSplashController
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -151,6 +153,21 @@ class SortieSimulationTest {
         rmSplash.step(0.05f, reducedMotion = true)
         assertEquals(1f, rmSplash.contentScale, 0.001f)
         assertEquals(1f, rmSplash.contentAlpha, 0.001f)
+
+        // Two-stage exit: during second half of fade-out, contentAlpha hits 0 while isRevealingUnderlying
+        // becomes true and backdropAlpha smoothly fades toward 0 while splash is still active.
+        val revealSplash = StartupSplashController()
+        var sawRevealFrame = false
+        repeat(40) {
+            revealSplash.step(0.05f, reducedMotion = false)
+            if (revealSplash.isActive && revealSplash.isRevealingUnderlying) {
+                assertEquals(0f, revealSplash.contentAlpha, 0.001f)
+                assertTrue("backdropAlpha should be in (0, 1] during reveal", revealSplash.backdropAlpha in 0f..1f)
+                sawRevealFrame = true
+            }
+        }
+        assertTrue("Expected splash to enter isRevealingUnderlying before finishing", sawRevealFrame)
+        assertFalse("Splash should finish after totalDuration", revealSplash.isActive)
     }
 
     @Test
@@ -264,6 +281,62 @@ class SortieSimulationTest {
                 0,
                 sim.events.count { it is GameEvent.GearToggled },
             )
+        }
+    }
+
+    @Test
+    fun sortieEngineReusesHudSnapshotInstanceWithoutPerFrameAllocation() {
+        val engine = SortieEngine()
+        engine.simulation.startNewCampaign(FlightMode.ARCADE_ASSIST, startMissionIndex = 0)
+        engine.simulation.launchFromHangar(OrdnanceType.BOMBS)
+
+        val initialRef = engine.currentHud()
+        repeat(60) {
+            engine.update(1f / 60f, ControlInput(throttleDelta = 1f, pitchInput = 0.5f), invertPitch = false)
+            assertSame("SortieEngine must reuse HudSnapshot in place across frames", initialRef, engine.currentHud())
+        }
+        assertTrue("Updated in-place HUD snapshot must reflect active playing phase", engine.currentHud().phase == GamePhase.PLAYING)
+        assertTrue("Updated in-place HUD snapshot must reflect throttle increase", engine.currentHud().throttlePercent > 25)
+    }
+
+    @Test
+    fun backdropCoverOverscanPreventsExposedStripsAcrossAspectRatios() {
+        val out = BackdropCoverMath.DrawRect()
+        val viewports = listOf(
+            960f to 540f,   // 16:9
+            1200f to 540f,  // 20:9
+            960f to 600f,   // 16:10 tablet
+            960f to 720f,   // 4:3 tablet
+        )
+        val theaterW = 4800f
+        for ((worldW, worldH) in viewports) {
+            for (camLeftX in listOf(0f, theaterW * 0.5f, theaterW - worldW)) {
+                BackdropCoverMath.computeCoverBackdrop(
+                    texW = 1024f,
+                    texH = 576f,
+                    camLeftX = camLeftX,
+                    worldW = worldW,
+                    worldH = worldH,
+                    theaterWidth = theaterW,
+                    out = out,
+                )
+                assertTrue(
+                    "Left overscan violated at ${worldW}x${worldH} camLeftX=$camLeftX: out.x=${out.x}",
+                    out.x <= camLeftX - 10f + 0.001f,
+                )
+                assertTrue(
+                    "Right overscan violated at ${worldW}x${worldH} camLeftX=$camLeftX: out.right=${out.right}",
+                    out.right >= camLeftX + worldW + 10f - 0.001f,
+                )
+                assertTrue(
+                    "Bottom overscan violated at ${worldW}x${worldH}: out.y=${out.y}",
+                    out.y <= -10f + 0.001f,
+                )
+                assertTrue(
+                    "Top overscan violated at ${worldW}x${worldH}: out.top=${out.top}",
+                    out.top >= worldH + 10f - 0.001f,
+                )
+            }
         }
     }
 }

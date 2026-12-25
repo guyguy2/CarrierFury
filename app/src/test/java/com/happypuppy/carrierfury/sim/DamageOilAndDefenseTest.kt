@@ -221,4 +221,46 @@ class DamageOilAndDefenseTest {
         assertTrue(sim.carrier.isSunk)
         assertEquals(GamePhase.GAME_OVER, sim.phase)
     }
+
+    @Test
+    fun retreatingKateStopsKlaxonAfterDropAndDespawnsAboveCeiling() {
+        val sim = SortieSimulation(seed = 19430604L)
+        sim.startNewCampaign(FlightMode.ARCADE_ASSIST, startMissionIndex = 2)
+        sim.launchFromHangar(OrdnanceType.BOMBS)
+
+        val kate = EnemyPlaneEntity(
+            id = 950,
+            kind = EnemyPlaneKind.KATE_TORPEDO_BOMBER,
+            x = EnemyAndFleetAi.KATE_DROP_X + 12f,
+            y = 130f,
+            facingDir = -1,
+        )
+        sim.enemyPlanes += kate
+
+        // Step until Kate drops torpedo
+        repeat(30) {
+            sim.player.onDeck = true
+            sim.stepFixed(1f / 60f, ControlInput(), invertPitch = false)
+        }
+        assertTrue("Kate should have dropped torpedo", kate.hasDroppedTorpedo)
+        assertTrue("Torpedo should be spawned", sim.projectiles.any { it.kind == ProjectileKind.ENEMY_TORPEDO })
+
+        // Intercept torpedo and clear previous events
+        sim.projectiles.clear()
+        sim.events.clear()
+
+        // Step 10 seconds (600 ticks): retreating Kate must NOT fire klaxon/alert and must despawn above ceiling
+        var klaxonCount = 0
+        repeat(600) {
+            sim.player.onDeck = true
+            sim.stepFixed(1f / 60f, ControlInput(), invertPitch = false)
+            klaxonCount += sim.events.count { it is GameEvent.CarrierKlaxon }
+            sim.events.clear()
+        }
+
+        assertEquals("Retreating Kate must not emit CarrierKlaxon after dropping torpedo", 0, klaxonCount)
+        assertTrue("Retreating Kate should despawn once climbing above VIRTUAL_H + 60", sim.enemyPlanes.none { it.id == 950 })
+        val hud = sim.buildHudSnapshot(camCenterX = 480f, halfViewportW = 480f)
+        assertEquals("carrierUnderAttack must clear once torpedo is gone", false, hud.carrierUnderAttack)
+    }
 }

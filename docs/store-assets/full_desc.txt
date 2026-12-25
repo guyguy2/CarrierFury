@@ -5,8 +5,9 @@ Carrier Fury brings classic 1987-1990 16-bit carrier-based air combat to Android
 Launch your F6F Hellhawk from the flight deck of CV-9 USS Dauntless, strafe enemy fighters, bomb island fortresses, torpedo warships, and catch the arresting wire back on deck to rearm and repair.
 
 TWO FLIGHT MODES
-- ARCADE ASSIST (Recommended Default): Automatic gear near USS Dauntless, color-coded LSO glide-slope cues, ballistic bomb-sight pip, gentler stall recovery, and forgiving arresting-wire landings.
-- CLASSIC AMIGA: Manual landing gear control, strict arresting-wire envelope, sharp nose-drop stalls, +20% fuel burn, and a separate persisted Classic high score.
+- ARCADE ASSIST (Recommended Default): Color-coded LSO glide-slope cues, ballistic bomb-sight pip, gentler stall recovery, and forgiving full-deck arresting-wire landings.
+- CLASSIC AMIGA: Strict arresting-wire landing zone and envelope, no bomb-sight pip, sharp nose-drop stalls, +20% fuel burn, and a separate persisted Classic high score.
+- Automatic Landing Gear (Both Modes): Gear extends automatically on carrier approach and retracts after climbout.
 
 TACTICAL ORDNANCE & CARRIER OPS
 - Hangar Loadout Deck: Land safely on USS Dauntless to replenish Fuel, Oil, Hull, and 600 rounds of .50-cal Machine Guns, then select 15x 100-lb Bombs, 8x 5-inch Armor-Piercing Rockets, or 1x Mark-13 Naval Torpedo (requires low-altitude level release).
@@ -18,7 +19,7 @@ TACTICAL ORDNANCE & CARRIER OPS
 - Rout enemy garrisons by clearing fortified islands for bonus points.
 
 BUILT FOR ANDROID
-- Pointer-Isolated Touch & Keyboard Controls: Responsive flight stick, FLIP, MG, ORD, and GEAR buttons, optional Invert Pitch, plus full hardware keyboard support.
+- Pointer-Isolated Touch & Keyboard Controls: Responsive flight stick plus FLIP, MG, and ORD buttons, optional Invert Pitch, and full hardware keyboard support.
 - Dual Audio & Comfort Options: Switch between 16-Bit Arcade, Amiga Classic, or Off music modes alongside independent SFX, Haptics, and Reduced Motion settings.
 
 100% OFFLINE & AD-FREE

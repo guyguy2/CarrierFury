@@ -48,6 +48,9 @@ object DamageAndResources {
         if (player.waveOffCooldown > 0f) {
             player.waveOffCooldown = (player.waveOffCooldown - dt).coerceAtLeast(0f)
         }
+        if (player.towerClearanceTimer > 0f) {
+            player.towerClearanceTimer = (player.towerClearanceTimer - dt).coerceAtLeast(0f)
+        }
         if (player.fuelWarnTimer > 0f) {
             player.fuelWarnTimer = (player.fuelWarnTimer - dt).coerceAtLeast(0f)
         }

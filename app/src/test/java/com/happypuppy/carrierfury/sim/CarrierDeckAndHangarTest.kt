@@ -371,8 +371,9 @@ class CarrierDeckAndHangarTest {
 
     @Test
     fun collidingWithCarrierTowerCrashesPlane() {
+        val towerMidX = (WorldConstants.CARRIER_ISLAND_MIN_X + WorldConstants.CARRIER_ISLAND_MAX_X) * 0.5f
         val player = PlayerState(
-            x = 480f,
+            x = towerMidX,
             y = 135f,
             speed = 150f,
             onDeck = false,
@@ -381,5 +382,76 @@ class CarrierDeckAndHangarTest {
         val events = mutableListOf<GameEvent>()
         val outcome = CarrierDeckSystem.checkDeckInteraction(player, FlightMode.ARCADE_ASSIST, events)
         assertEquals(CarrierDeckSystem.DeckOutcome.CRASHED, outcome)
+    }
+
+    @Test
+    fun briefedGentleTakeoffClearsCarrierTowerInBothModes() {
+        val dt = 1f / 60f
+        for (mode in FlightMode.entries) {
+            val sim = SortieSimulation(seed = 19430604L)
+            sim.startNewCampaign(mode, startMissionIndex = 0)
+            sim.launchFromHangar(OrdnanceType.BOMBS)
+
+            // Follow Flight Briefing: push throttle full right and hold gentle +8 deg climb past carrier bow
+            var reachedClearAir = false
+            for (tick in 1..300) {
+                val pitchIn = if (sim.player.onDeck || sim.player.pitchDeg < 8f) 0.5f else 0f
+                sim.stepFixed(dt, ControlInput(throttleDelta = 1f, pitchInput = pitchIn), invertPitch = false)
+                assertEquals(
+                    "Gentle +8 deg takeoff must not crash into carrier tower ($mode, events=${sim.events})",
+                    GamePhase.PLAYING,
+                    sim.phase,
+                )
+                assertEquals("No life should be lost on takeoff ($mode)", WorldConstants.INITIAL_LIVES, sim.lives)
+                if (sim.player.x > 600f) {
+                    reachedClearAir = true
+                    break
+                }
+            }
+            assertTrue("Player should clear carrier bow past x=600 ($mode)", reachedClearAir)
+        }
+    }
+
+    @Test
+    fun arcadeWaveOffEastboundClearsCarrierTowerSafely() {
+        val dt = 1f / 60f
+        val sim = SortieSimulation(seed = 19430604L)
+        sim.startNewCampaign(FlightMode.ARCADE_ASSIST, startMissionIndex = 0)
+        sim.launchFromHangar(OrdnanceType.BOMBS)
+
+        // Set up hot eastbound approach that triggers Arcade Assist WAVE_OFF before the tower
+        sim.player.onDeck = false
+        sim.player.x = 280f
+        sim.player.y = WorldConstants.CARRIER_DECK_Y + 2f
+        sim.player.vy = -40f
+        sim.player.speed = 195f
+        sim.player.throttle = 0.7f
+        sim.player.pitchDeg = -4f
+        sim.player.facingDir = 1
+        sim.player.gearDown = true
+        sim.events.clear()
+
+        // Step first tick to trigger WAVE_OFF, then continue climbing past carrier bow
+        sim.stepFixed(dt, ControlInput(throttleDelta = 0.5f, pitchInput = 0f), invertPitch = false)
+        assertTrue(
+            "Hot eastbound Arcade approach should trigger wave-off banner",
+            sim.events.any { it is GameEvent.BannerCue && it.message.contains("TOO FAST") },
+        )
+        assertEquals(GamePhase.PLAYING, sim.phase)
+
+        var clearedBow = false
+        for (tick in 1..240) {
+            sim.stepFixed(dt, ControlInput(throttleDelta = 0.5f, pitchInput = 0f), invertPitch = false)
+            assertEquals(
+                "Wave-off climbout must not crash into carrier tower (x=${sim.player.x}, y=${sim.player.y}, events=${sim.events})",
+                GamePhase.PLAYING,
+                sim.phase,
+            )
+            if (sim.player.x > 600f) {
+                clearedBow = true
+                break
+            }
+        }
+        assertTrue("Wave-off climbout should pass x=600 safely", clearedBow)
     }
 }

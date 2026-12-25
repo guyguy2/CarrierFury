@@ -83,8 +83,8 @@ class SortieRenderer(private val sprites: SortieSprites) {
     }
 
     fun consumeEvents(events: List<GameEvent>) {
-        for (ev in events) {
-            when (ev) {
+        for (i in 0 until events.size) {
+            when (val ev = events[i]) {
                 is GameEvent.ExplosionSmall -> spawnBurst(ev.x, ev.y, isSplash = false, isLarge = false, maxAge = 0.36f)
                 is GameEvent.ExplosionLarge -> spawnBurst(ev.x, ev.y, isSplash = false, isLarge = true, maxAge = 0.54f)
                 is GameEvent.ShipSunk -> spawnBurst(ev.x, ev.y + 18f, isSplash = false, isLarge = true, maxAge = 0.75f)
@@ -179,21 +179,27 @@ class SortieRenderer(private val sprites: SortieSprites) {
         }
 
         // 3. Islands, structures, and garrison infantry
-        for (island in sim.islands) {
+        val islands = sim.islands
+        for (i in 0 until islands.size) {
+            val island = islands[i]
             if (island.endX < camLeftX - 80f || island.startX > camRightX + 80f) continue
             val islandTex = if (island.ridgeVariant == 0) sprites.islandPalmRidge else sprites.islandCliffAtoll
             val islandW = island.endX - island.startX
             val islandH = if (island.ridgeVariant == 0) 114f else 120f
             batch.draw(islandTex, island.startX, WorldConstants.SEA_Y - 11f, islandW, islandH)
 
-            for (struct in island.structures) {
+            val structures = island.structures
+            for (j in 0 until structures.size) {
+                val struct = structures[j]
                 val tex = sprites.structureTexture(struct.kind, struct.destroyed)
                 val drawW = struct.kind.halfWidth * 2.1f
                 val drawH = drawW * (tex.height.toFloat() / tex.width.toFloat())
                 batch.draw(tex, struct.x - drawW * 0.5f, struct.y - 2f, drawW, drawH)
             }
 
-            for (inf in island.infantry) {
+            val infantry = island.infantry
+            for (j in 0 until infantry.size) {
+                val inf = infantry[j]
                 if (!inf.alive) continue
                 val tex = if (inf.surrendering) sprites.infantrySurrender else sprites.infantryPatrol
                 val drawW = 22f
@@ -221,7 +227,9 @@ class SortieRenderer(private val sprites: SortieSprites) {
         }
 
         // 4. Enemy Naval Fleet
-        for (ship in sim.ships) {
+        val ships = sim.ships
+        for (i in 0 until ships.size) {
+            val ship = ships[i]
             if (ship.sunk) continue
             if (ship.x + ship.kind.halfWidth < camLeftX - 60f || ship.x - ship.kind.halfWidth > camRightX + 60f) continue
             val tex = sprites.shipTexture(ship.kind)
@@ -251,7 +259,9 @@ class SortieRenderer(private val sprites: SortieSprites) {
 
         // 5. Enemy Aircraft
         val propAlt = ((animTime * 18f).toInt() and 1) == 1
-        for (ep in sim.enemyPlanes) {
+        val enemyPlanes = sim.enemyPlanes
+        for (i in 0 until enemyPlanes.size) {
+            val ep = enemyPlanes[i]
             if (!ep.alive) continue
             if (ep.x < camLeftX - 80f || ep.x > camRightX + 80f) continue
             val tex = sprites.enemyPlaneTexture(ep.kind, propAlt)
@@ -323,7 +333,9 @@ class SortieRenderer(private val sprites: SortieSprites) {
         batch.setColor(1f, 1f, 1f, 1f)
 
         // 7. Sprite Projectiles (bombs, rockets, torpedoes, flak puffs)
-        for (proj in sim.projectiles) {
+        val projectiles = sim.projectiles
+        for (i in 0 until projectiles.size) {
+            val proj = projectiles[i]
             if (!proj.active) continue
             if (proj.x < camLeftX - 40f || proj.x > camRightX + 40f) continue
             when (proj.kind) {
@@ -415,7 +427,8 @@ class SortieRenderer(private val sprites: SortieSprites) {
         }
 
         // Tracers & torpedo wakes
-        for (proj in sim.projectiles) {
+        for (i in 0 until projectiles.size) {
+            val proj = projectiles[i]
             if (!proj.active) continue
             when (proj.kind) {
                 ProjectileKind.PLAYER_MG -> {
@@ -437,14 +450,17 @@ class SortieRenderer(private val sprites: SortieSprites) {
         }
 
         // Damaged structure / ship health bars
-        for (island in sim.islands) {
-            for (st in island.structures) {
+        for (i in 0 until islands.size) {
+            val structures = islands[i].structures
+            for (j in 0 until structures.size) {
+                val st = structures[j]
                 if (!st.destroyed && st.hp < st.kind.maxHp) {
                     drawMiniHpBar(shapes, st.x, st.y + st.kind.height + 8f, 36f, st.hp / st.kind.maxHp.toFloat())
                 }
             }
         }
-        for (ship in sim.ships) {
+        for (i in 0 until ships.size) {
+            val ship = ships[i]
             if (!ship.sunk && ship.hp < ship.kind.maxHp) {
                 drawMiniHpBar(
                     shapes,
@@ -465,7 +481,15 @@ class SortieRenderer(private val sprites: SortieSprites) {
         ) {
             val impactX = OrdnanceSystem.computeBombImpactX(p)
             if (impactX != null && impactX in camLeftX..camRightX) {
-                val targetY = if (sim.islands.any { impactX in it.startX..it.endX }) {
+                var overIsland = false
+                for (i in 0 until islands.size) {
+                    val isl = islands[i]
+                    if (impactX >= isl.startX && impactX <= isl.endX) {
+                        overIsland = true
+                        break
+                    }
+                }
+                val targetY = if (overIsland) {
                     WorldConstants.CARRIER_DECK_Y - 10f
                 } else {
                     WorldConstants.SEA_Y + 4f
@@ -501,12 +525,14 @@ class SortieRenderer(private val sprites: SortieSprites) {
             }
         }
 
+        val worldHudBottomY = worldH - WorldConstants.HUD_HEIGHT
+
         // Kate / Enemy torpedo edge directional threat arrow
         if (hud.carrierUnderAttack && hud.incomingThreatDir != 0) {
             val pulse = if (reducedMotion) 0.92f else 0.55f + 0.45f * sin((animTime * 9f).toDouble()).toFloat()
             shapes.setColor(0.98f, 0.44f, 0.52f, pulse)
             val arrowX = if (hud.incomingThreatDir > 0) camRightX - 38f else camLeftX + 38f
-            val arrowY = WorldConstants.HUD_BOTTOM_Y - 58f
+            val arrowY = worldHudBottomY - 58f
             if (hud.incomingThreatDir > 0) {
                 shapes.triangle(arrowX - 14f, arrowY + 12f, arrowX + 12f, arrowY, arrowX - 14f, arrowY - 12f)
             } else {
@@ -520,7 +546,7 @@ class SortieRenderer(private val sprites: SortieSprites) {
             hud.carrierReturnDir != 0
         val cuePillW = 164f
         val cuePillH = 30f
-        val cueCenterY = WorldConstants.HUD_BOTTOM_Y - 96f
+        val cueCenterY = worldHudBottomY - 96f
         val cuePillX = if (hud.carrierReturnDir < 0) camLeftX + 14f else camRightX - 14f - cuePillW
         val cuePillY = cueCenterY - cuePillH * 0.5f
         val cueCritical = hud.fuelPercent <= 0 || hud.engineSeized
@@ -596,7 +622,7 @@ class SortieRenderer(private val sprites: SortieSprites) {
                 layout,
                 bannerMessage,
                 camLeftX + worldW * 0.5f,
-                WorldConstants.HUD_BOTTOM_Y - 26f,
+                worldHudBottomY - 26f,
                 scale = CarrierTypography.WORLD_BANNER,
                 color = col,
             )
@@ -611,7 +637,7 @@ class SortieRenderer(private val sprites: SortieSprites) {
                 layout,
                 hud.lsoGuidance.label,
                 camLeftX + worldW * 0.5f,
-                WorldConstants.HUD_BOTTOM_Y - 26f,
+                worldHudBottomY - 26f,
                 scale = CarrierTypography.WORLD_LSO,
                 color = col,
             )

@@ -20,9 +20,9 @@ object WorldConstants {
     const val CARRIER_DECK_MAX_X = 540f
     const val ARREST_ZONE_MIN_X = 180f
     const val ARREST_ZONE_MAX_X = 360f
-    const val CARRIER_ISLAND_MIN_X = 455f
-    const val CARRIER_ISLAND_MAX_X = 510f
-    const val CARRIER_ISLAND_TOP_Y = 162f
+    const val CARRIER_ISLAND_MIN_X = 370f
+    const val CARRIER_ISLAND_MAX_X = 430f
+    const val CARRIER_ISLAND_TOP_Y = 150f
     const val SPAWN_DECK_X = 165f
     const val CARRIER_CENTER_X = 335f
 
@@ -235,6 +235,7 @@ data class PlayerState(
     var fuelWarnTimer: Float = 0f,
     var oilWarnTimer: Float = 0f,
     var waveOffCooldown: Float = 0f,
+    var towerClearanceTimer: Float = 0f,
     var inCloudCover: Boolean = false,
 ) {
     val isFlipping: Boolean get() = flipTimer > 0f
@@ -402,36 +403,36 @@ data class DeckRefuelSummary(
 )
 
 data class HudSnapshot(
-    val phase: GamePhase = GamePhase.INTRO,
-    val flightMode: FlightMode = FlightMode.ARCADE_ASSIST,
-    val rank: NavalRank = NavalRank.MIDSHIPMAN,
-    val tour: Int = 1,
-    val score: Int = 0,
-    val highScore: Int = 0,
-    val lives: Int = WorldConstants.INITIAL_LIVES,
-    val fuelPercent: Int = 100,
-    val oilPercent: Int = 100,
-    val hullHp: Int = WorldConstants.PLAYER_MAX_HULL_HP,
-    val carrierHullPercent: Int = 100,
-    val mgAmmo: Int = WorldConstants.INITIAL_MG_AMMO,
-    val selectedOrdnance: OrdnanceType = OrdnanceType.BOMBS,
-    val ordnanceCount: Int = OrdnanceType.BOMBS.capacity,
-    val speed: Int = 0,
-    val throttlePercent: Int = 25,
-    val gearDown: Boolean = true,
-    val onDeck: Boolean = true,
-    val isStalling: Boolean = false,
-    val engineSeized: Boolean = false,
-    val inCloudCover: Boolean = false,
-    val lowFuelAlert: Boolean = false,
-    val carrierReturnDir: Int = 0, // -1 carrier left of screen, +1 right, 0 on-screen or on deck
-    val lsoGuidance: LsoGuidance = LsoGuidance.NONE,
-    val carrierUnderAttack: Boolean = false,
-    val incomingThreatDir: Int = 0, // +1 right of camera, -1 left, 0 none
-    val islandsRemaining: Int = 0,
-    val bunkersRemaining: Int = 0,
-    val shipsRemaining: Int = 0,
-    val lastTrapSummary: DeckRefuelSummary? = null,
-    val missionClearSummary: MissionClearSummary? = null,
-    val isNewBest: Boolean = false,
+    var phase: GamePhase = GamePhase.INTRO,
+    var flightMode: FlightMode = FlightMode.ARCADE_ASSIST,
+    var rank: NavalRank = NavalRank.MIDSHIPMAN,
+    var tour: Int = 1,
+    var score: Int = 0,
+    var highScore: Int = 0,
+    var lives: Int = WorldConstants.INITIAL_LIVES,
+    var fuelPercent: Int = 100,
+    var oilPercent: Int = 100,
+    var hullHp: Int = WorldConstants.PLAYER_MAX_HULL_HP,
+    var carrierHullPercent: Int = 100,
+    var mgAmmo: Int = WorldConstants.INITIAL_MG_AMMO,
+    var selectedOrdnance: OrdnanceType = OrdnanceType.BOMBS,
+    var ordnanceCount: Int = OrdnanceType.BOMBS.capacity,
+    var speed: Int = 0,
+    var throttlePercent: Int = 25,
+    var gearDown: Boolean = true,
+    var onDeck: Boolean = true,
+    var isStalling: Boolean = false,
+    var engineSeized: Boolean = false,
+    var inCloudCover: Boolean = false,
+    var lowFuelAlert: Boolean = false,
+    var carrierReturnDir: Int = 0, // -1 carrier left of screen, +1 right, 0 on-screen or on deck
+    var lsoGuidance: LsoGuidance = LsoGuidance.NONE,
+    var carrierUnderAttack: Boolean = false,
+    var incomingThreatDir: Int = 0, // +1 right of camera, -1 left, 0 none
+    var islandsRemaining: Int = 0,
+    var bunkersRemaining: Int = 0,
+    var shipsRemaining: Int = 0,
+    var lastTrapSummary: DeckRefuelSummary? = null,
+    var missionClearSummary: MissionClearSummary? = null,
+    var isNewBest: Boolean = false,
 )

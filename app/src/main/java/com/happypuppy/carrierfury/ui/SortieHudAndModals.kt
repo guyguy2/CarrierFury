@@ -64,8 +64,64 @@ class SortieHudAndModals(
     private val percentLabels = Array(101) { "$it%" }
     private var uiTime = 0f
 
-    fun updateLayout(viewportWorldWidth: Float) {
-        uiLayout.recompute(viewportWorldWidth)
+    // Zero-GC cached HUD strings (rebuilt only on value changes, ASCII locale-independent)
+    private var cachedScore: Int = -1
+    private var cachedScoreText: String = "000000"
+    private val scoreDigits = CharArray(6)
+    private var cachedRank: com.happypuppy.carrierfury.sim.NavalRank? = null
+    private var cachedTour: Int = -1
+    private var cachedRankTag: String = ""
+    private var cachedCarrierUnderAttack: Boolean = false
+    private var cachedCarrierHull: Int = -1
+    private var cachedFlightMode: FlightMode? = null
+    private var cachedCarrierLabel: String = ""
+
+    fun updateLayout(
+        viewportWorldWidth: Float,
+        viewportWorldHeight: Float = WorldConstants.VIRTUAL_H,
+        safeInsets: SafeAreaInsets = SafeAreaInsets.ZERO,
+    ) {
+        uiLayout.recompute(viewportWorldWidth, viewportWorldHeight, safeInsets)
+    }
+
+    private fun formatScoreSixDigits(score: Int): String {
+        val clamped = score.coerceAtLeast(0)
+        if (clamped == cachedScore) return cachedScoreText
+        cachedScore = clamped
+        if (clamped >= 1_000_000) {
+            cachedScoreText = clamped.toString()
+            return cachedScoreText
+        }
+        var n = clamped
+        for (i in 5 downTo 0) {
+            scoreDigits[i] = ('0'.code + (n % 10)).toChar()
+            n /= 10
+        }
+        cachedScoreText = String(scoreDigits)
+        return cachedScoreText
+    }
+
+    private fun formatRankTag(rank: com.happypuppy.carrierfury.sim.NavalRank, tour: Int): String {
+        if (rank == cachedRank && tour == cachedTour) return cachedRankTag
+        cachedRank = rank
+        cachedTour = tour
+        cachedRankTag = if (tour > 1) "${rank.shortTitle} T$tour" else rank.shortTitle
+        return cachedRankTag
+    }
+
+    private fun formatCarrierLabel(underAttack: Boolean, hullPercent: Int, mode: FlightMode): String {
+        if (underAttack == cachedCarrierUnderAttack && hullPercent == cachedCarrierHull && mode == cachedFlightMode) {
+            return cachedCarrierLabel
+        }
+        cachedCarrierUnderAttack = underAttack
+        cachedCarrierHull = hullPercent
+        cachedFlightMode = mode
+        cachedCarrierLabel = if (underAttack) {
+            "CV-9 UNDER ATTACK!"
+        } else {
+            "CV-9 $hullPercent% | ${mode.shortTag}"
+        }
+        return cachedCarrierLabel
     }
 
     fun openSettings() {
@@ -85,7 +141,7 @@ class SortieHudAndModals(
 
     fun handleHudTap(wx: Float, wy: Float): Boolean {
         val sim = simProvider()
-        if (sim.phase == GamePhase.PLAYING && uiLayout.pauseBtnRect.contains(wx, wy)) {
+        if (sim.phase == GamePhase.PLAYING && uiLayout.pauseBtnHitRect.contains(wx, wy)) {
             onUiClick()
             onPauseGame()
             return true
@@ -103,7 +159,7 @@ class SortieHudAndModals(
 
         when (activeSheet) {
             ActiveSheet.FLIGHT_BRIEF -> {
-                if (uiLayout.briefHeaderCloseRect.contains(wx, wy) ||
+                if (uiLayout.briefHeaderCloseHitRect.contains(wx, wy) ||
                     uiLayout.briefCloseRect.contains(wx, wy) ||
                     !uiLayout.briefCard.contains(wx, wy)
                 ) {
@@ -117,7 +173,7 @@ class SortieHudAndModals(
                 if (uiLayout.aboutRateRect.contains(wx, wy)) {
                     onUiClick()
                     onRateApp()
-                } else if (uiLayout.aboutHeaderCloseRect.contains(wx, wy) ||
+                } else if (uiLayout.aboutHeaderCloseHitRect.contains(wx, wy) ||
                     uiLayout.aboutCloseRect.contains(wx, wy) ||
                     !uiLayout.aboutCard.contains(wx, wy)
                 ) {
@@ -142,21 +198,21 @@ class SortieHudAndModals(
             ActiveSheet.SETTINGS -> {
                 val cur = sim.progress.settings
                 when {
-                    uiLayout.setSfxRect.contains(wx, wy) -> {
+                    uiLayout.setSfxHitRect.contains(wx, wy) -> {
                         onUiClick()
                         onUpdateSettings(cur.copy(soundEnabled = !cur.soundEnabled))
                     }
-                    uiLayout.setMusicRect.contains(wx, wy) -> {
+                    uiLayout.setMusicHitRect.contains(wx, wy) -> {
                         onUiClick()
                         val modes = MusicMode.entries
                         val next = modes[(cur.musicMode.ordinal + 1) % modes.size]
                         onUpdateSettings(cur.copy(musicMode = next))
                     }
-                    uiLayout.setHapticsRect.contains(wx, wy) -> {
+                    uiLayout.setHapticsHitRect.contains(wx, wy) -> {
                         onUiClick()
                         onUpdateSettings(cur.copy(hapticsEnabled = !cur.hapticsEnabled))
                     }
-                    uiLayout.setDefaultModeRect.contains(wx, wy) -> {
+                    uiLayout.setDefaultModeHitRect.contains(wx, wy) -> {
                         onUiClick()
                         val nextMode = if (cur.defaultFlightMode == FlightMode.ARCADE_ASSIST) {
                             FlightMode.CLASSIC_AMIGA
@@ -166,24 +222,24 @@ class SortieHudAndModals(
                         pendingFlightMode = nextMode
                         onUpdateSettings(cur.copy(defaultFlightMode = nextMode))
                     }
-                    uiLayout.setInvertPitchRect.contains(wx, wy) -> {
+                    uiLayout.setInvertPitchHitRect.contains(wx, wy) -> {
                         onUiClick()
                         onUpdateSettings(cur.copy(invertPitch = !cur.invertPitch))
                     }
-                    uiLayout.setReducedMotionRect.contains(wx, wy) -> {
+                    uiLayout.setReducedMotionHitRect.contains(wx, wy) -> {
                         onUiClick()
                         onUpdateSettings(cur.copy(reducedMotion = !cur.reducedMotion))
                     }
-                    uiLayout.setResetScoresRect.contains(wx, wy) -> {
+                    uiLayout.setResetScoresHitRect.contains(wx, wy) -> {
                         onUiClick()
                         activeSheet = ActiveSheet.CONFIRM_RESET_SCORES
                     }
-                    uiLayout.setAboutRect.contains(wx, wy) -> {
+                    uiLayout.setAboutHitRect.contains(wx, wy) -> {
                         onUiClick()
                         activeSheet = ActiveSheet.ABOUT
                     }
-                    uiLayout.setHeaderCloseRect.contains(wx, wy) ||
-                        uiLayout.setCloseRect.contains(wx, wy) -> {
+                    uiLayout.setHeaderCloseHitRect.contains(wx, wy) ||
+                        uiLayout.setCloseHitRect.contains(wx, wy) -> {
                         onUiClick()
                         activeSheet = ActiveSheet.NONE
                     }
@@ -204,15 +260,15 @@ class SortieHudAndModals(
                     onUiClick()
                     pendingFlightMode = FlightMode.CLASSIC_AMIGA
                 }
-                uiLayout.launchBtnRect.contains(wx, wy) -> {
+                uiLayout.launchBtnHitRect.contains(wx, wy) -> {
                     onUiClick()
                     onStartCampaign(pendingFlightMode)
                 }
-                uiLayout.briefBtnRect.contains(wx, wy) -> {
+                uiLayout.briefBtnHitRect.contains(wx, wy) -> {
                     onUiClick()
                     activeSheet = ActiveSheet.FLIGHT_BRIEF
                 }
-                uiLayout.settingsBtnRect.contains(wx, wy) -> {
+                uiLayout.settingsBtnHitRect.contains(wx, wy) -> {
                     onUiClick()
                     activeSheet = ActiveSheet.SETTINGS
                 }
@@ -238,41 +294,41 @@ class SortieHudAndModals(
             }
 
             GamePhase.PAUSED -> when {
-                uiLayout.pauseResumeRect.contains(wx, wy) -> {
+                uiLayout.pauseResumeHitRect.contains(wx, wy) -> {
                     onUiClick()
                     onResumeGame()
                 }
-                uiLayout.pauseRestartRect.contains(wx, wy) -> {
+                uiLayout.pauseRestartHitRect.contains(wx, wy) -> {
                     onUiClick()
                     onRestartMission()
                 }
-                uiLayout.pauseSettingsRect.contains(wx, wy) -> {
+                uiLayout.pauseSettingsHitRect.contains(wx, wy) -> {
                     onUiClick()
                     activeSheet = ActiveSheet.SETTINGS
                 }
-                uiLayout.pauseMenuRect.contains(wx, wy) -> {
+                uiLayout.pauseMenuHitRect.contains(wx, wy) -> {
                     onUiClick()
                     onReturnToTitle()
                 }
             }
 
             GamePhase.MISSION_COMPLETE -> when {
-                uiLayout.missionNextRect.contains(wx, wy) -> {
+                uiLayout.missionNextHitRect.contains(wx, wy) -> {
                     onUiClick()
                     onAdvanceMission()
                 }
-                uiLayout.missionMenuRect.contains(wx, wy) -> {
+                uiLayout.missionMenuHitRect.contains(wx, wy) -> {
                     onUiClick()
                     onReturnToTitle()
                 }
             }
 
             GamePhase.GAME_OVER -> when {
-                uiLayout.gameOverPlayAgainRect.contains(wx, wy) -> {
+                uiLayout.gameOverPlayAgainHitRect.contains(wx, wy) -> {
                     onUiClick()
                     onStartCampaign(sim.flightMode)
                 }
-                uiLayout.gameOverMenuRect.contains(wx, wy) -> {
+                uiLayout.gameOverMenuHitRect.contains(wx, wy) -> {
                     onUiClick()
                     onReturnToTitle()
                 }
@@ -288,11 +344,12 @@ class SortieHudAndModals(
         hud: HudSnapshot,
         splash: StartupSplashController,
         progress: PersistedProgress,
+        reducedMotion: Boolean = false,
     ) {
         val sim = simProvider()
 
         if (sim.phase != GamePhase.INTRO && sim.phase != GamePhase.READY) {
-            renderTopHudBar(batch, shapes, sim, hud)
+            renderTopHudBar(batch, shapes, sim, hud, reducedMotion)
         }
 
         when (activeSheet) {
@@ -315,13 +372,13 @@ class SortieHudAndModals(
             ActiveSheet.NONE -> Unit
         }
 
-        when (sim.phase) {
-            GamePhase.READY -> renderTitleOverlay(batch, shapes, progress)
-            GamePhase.HANGAR -> renderHangarOverlay(batch, shapes, sim, hud)
-            GamePhase.PAUSED -> renderPauseOverlay(batch, shapes, hud)
-            GamePhase.MISSION_COMPLETE -> renderMissionCompleteOverlay(batch, shapes, hud)
-            GamePhase.GAME_OVER -> renderGameOverOverlay(batch, shapes, hud)
-            else -> Unit
+        when {
+            sim.phase == GamePhase.READY || (sim.phase == GamePhase.INTRO && splash.isRevealingUnderlying) ->
+                renderTitleOverlay(batch, shapes, progress)
+            sim.phase == GamePhase.HANGAR -> renderHangarOverlay(batch, shapes, sim, hud)
+            sim.phase == GamePhase.PAUSED -> renderPauseOverlay(batch, shapes, hud)
+            sim.phase == GamePhase.MISSION_COMPLETE -> renderMissionCompleteOverlay(batch, shapes, hud)
+            sim.phase == GamePhase.GAME_OVER -> renderGameOverOverlay(batch, shapes, hud)
         }
 
         if (sim.phase == GamePhase.INTRO && splash.isActive) {
@@ -334,17 +391,18 @@ class SortieHudAndModals(
         shapes: ShapeRenderer,
         sim: SortieSimulation,
         hud: HudSnapshot,
+        reducedMotion: Boolean,
     ) {
         val worldW = uiLayout.worldW
-        val barY = WorldConstants.HUD_BOTTOM_Y
-        val barH = WorldConstants.HUD_HEIGHT
+        val worldH = uiLayout.worldH
+        val barY = uiLayout.hudBottomY
+        val barH = worldH - barY
         val radar = uiLayout.hudRadarRect
         val fuelBar = uiLayout.hudFuelBarRect
         val fuelAlert = uiLayout.hudFuelAlertRect
         val oilBar = uiLayout.hudOilBarRect
         val pauseBtn = uiLayout.pauseBtnRect
 
-        val reducedMotion = sim.progress.settings.reducedMotion || buildInfo.systemReducedMotionProvider()
         val lowFuelBlink = hud.lowFuelAlert && (reducedMotion || ((uiTime * 6f).toInt() and 1) == 0)
 
         GameUiPrimitives.enableAlphaBlend()
@@ -385,7 +443,9 @@ class SortieHudAndModals(
         shapes.rect(carrierRx - 5f, radar.y + 4f, 10f, carrierBeaconH)
 
         // Islands (amber intact / emerald cleared)
-        for (isl in sim.islands) {
+        val islands = sim.islands
+        for (i in 0 until islands.size) {
+            val isl = islands[i]
             val ix0 = radar.x + (isl.startX / ww) * radar.w
             val iw = (((isl.endX - isl.startX) / ww) * radar.w).coerceAtLeast(5f)
             shapes.color = if (isl.cleared) GameUiPalette.ACCENT_SUCCESS else GameUiPalette.ACCENT_WARN
@@ -393,7 +453,9 @@ class SortieHudAndModals(
         }
 
         // Ships (red pips)
-        for (ship in sim.ships) {
+        val ships = sim.ships
+        for (i in 0 until ships.size) {
+            val ship = ships[i]
             if (ship.sunk) continue
             val sx = radar.x + (ship.x / ww) * radar.w
             shapes.color = GameUiPalette.ACCENT_DANGER
@@ -401,17 +463,19 @@ class SortieHudAndModals(
         }
 
         // Enemy aircraft / Kate raiders
-        for (ep in sim.enemyPlanes) {
+        val enemyPlanes = sim.enemyPlanes
+        for (i in 0 until enemyPlanes.size) {
+            val ep = enemyPlanes[i]
             if (!ep.alive) continue
             val ex = radar.x + (ep.x / ww) * radar.w
-            val ey = radar.y + 12f + (ep.y / WorldConstants.VIRTUAL_H) * 10f
+            val ey = radar.y + 12f + (ep.y / WorldConstants.VIRTUAL_H).coerceIn(0f, 1f) * 10f
             shapes.color = GameUiPalette.ACCENT_DANGER
-            shapes.circle(ex, ey, if (ep.kind.name.startsWith("KATE")) 3.5f else 2.2f, 8)
+            shapes.circle(ex, ey, if (ep.kind == com.happypuppy.carrierfury.sim.EnemyPlaneKind.KATE_TORPEDO_BOMBER) 3.5f else 2.2f, 8)
         }
 
         // Player Hellhawk (crisp white pip)
         val px = radar.x + (sim.player.x / ww) * radar.w
-        val py = radar.y + 11f + (sim.player.y / WorldConstants.VIRTUAL_H) * 11f
+        val py = radar.y + 11f + (sim.player.y / WorldConstants.VIRTUAL_H).coerceIn(0f, 1f) * 11f
         shapes.color = GameUiPalette.TEXT_PRIMARY
         shapes.circle(px, py, 3.2f, 8)
 
@@ -424,7 +488,7 @@ class SortieHudAndModals(
             shapes.triangle(lx, ly - 4f, lx + 14f, ly, lx, ly + 4f)
         }
 
-        // Pause button (>= 48 u target) with crisp two-bar pause glyph
+        // Pause button (>= 64u hit target) with crisp two-bar pause glyph
         GameUiPrimitives.drawButtonFilled(shapes, pauseBtn, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 10f)
         ControlIcons.drawPauseIcon(
             shapes = shapes,
@@ -438,14 +502,13 @@ class SortieHudAndModals(
         batch.begin()
         GameUiPrimitives.drawLeftText(
             batch, sprites.font, layout,
-            String.format("%06d", hud.score),
+            formatScoreSixDigits(hud.score),
             uiLayout.hudScoreX, uiLayout.hudTopRowY,
             CarrierTypography.HUD_SCORE, GameUiPalette.TEXT_PRIMARY,
         )
-        val rankTag = "${hud.rank.shortTitle}${if (hud.tour > 1) " T${hud.tour}" else ""}"
         GameUiPrimitives.drawLeftText(
             batch, sprites.font, layout,
-            rankTag,
+            formatRankTag(hud.rank, hud.tour),
             uiLayout.hudScoreX, uiLayout.hudBottomRowY,
             CarrierTypography.HUD_RANK, GameUiPalette.ACCENT_PRIMARY,
         )
@@ -487,9 +550,8 @@ class SortieHudAndModals(
         )
 
         val carrierCol = if (hud.carrierUnderAttack) GameUiPalette.ACCENT_DANGER else GameUiPalette.TEXT_SECONDARY
-        val carrierLabel = if (hud.carrierUnderAttack) "CV-9 UNDER ATTACK!" else "CV-9 ${hud.carrierHullPercent}% | ${hud.flightMode.shortTag}"
         GameUiPrimitives.drawCenteredText(
-            batch, sprites.font, layout, carrierLabel,
+            batch, sprites.font, layout, formatCarrierLabel(hud.carrierUnderAttack, hud.carrierHullPercent, hud.flightMode),
             radar.centerX, uiLayout.hudCarrierStatusY,
             CarrierTypography.HUD_CARRIER_STATUS, carrierCol,
         )
@@ -516,7 +578,7 @@ class SortieHudAndModals(
         val briefBtn = uiLayout.briefBtnRect
         val settingsBtn = uiLayout.settingsBtnRect
 
-        GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, WorldConstants.VIRTUAL_H, card, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, uiLayout.worldH, card, GameUiPalette.ACCENT_PRIMARY)
 
         val briefIconSize = 18f
         val briefIconGap = 8f
@@ -588,7 +650,7 @@ class SortieHudAndModals(
         val torpedoCard = uiLayout.torpedoCardRect
         val takeoffBtn = uiLayout.takeoffBtnRect
 
-        GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, WorldConstants.HUD_BOTTOM_Y, card, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, uiLayout.hudBottomY, card, GameUiPalette.ACCENT_PRIMARY)
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
@@ -670,7 +732,7 @@ class SortieHudAndModals(
         val setLeft = btn3.x + (btn3.w - (iconSize + iconGap + measureTextWidth("SETTINGS", CarrierTypography.SECONDARY_BTN))) * 0.5f
         val menuLeft = btn4.x + (btn4.w - (iconSize + iconGap + measureTextWidth("MAIN MENU", CarrierTypography.SECONDARY_BTN))) * 0.5f
 
-        GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, WorldConstants.HUD_BOTTOM_Y, card, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, uiLayout.hudBottomY, card, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, btn1, GameUiPalette.ACCENT_PRIMARY, null, 12f)
@@ -702,7 +764,7 @@ class SortieHudAndModals(
         val menuIconGap = 8f
         val menuLeft = menuBtn.x + (menuBtn.w - (menuIconSize + menuIconGap + measureTextWidth("MAIN MENU", CarrierTypography.SECONDARY_BTN))) * 0.5f
 
-        GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, WorldConstants.HUD_BOTTOM_Y, card, GameUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, uiLayout.hudBottomY, card, GameUiPalette.ACCENT_SUCCESS)
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, nextBtn, GameUiPalette.ACCENT_SUCCESS, null, 12f)
@@ -733,7 +795,7 @@ class SortieHudAndModals(
         val menuIconGap = 8f
         val menuLeft = menuBtn.x + (menuBtn.w - (menuIconSize + menuIconGap + measureTextWidth("MAIN MENU", CarrierTypography.SECONDARY_BTN))) * 0.5f
 
-        GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, WorldConstants.HUD_BOTTOM_Y, card, GameUiPalette.ACCENT_DANGER)
+        GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, uiLayout.hudBottomY, card, GameUiPalette.ACCENT_DANGER)
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, playAgainBtn, GameUiPalette.ACCENT_PRIMARY, null, 12f)
@@ -769,7 +831,7 @@ class SortieHudAndModals(
         val aboutIconGap = 8f
         val aboutPairLeft = aboutBtn.x + (aboutBtn.w - (aboutIconSize + aboutIconGap + measureTextWidth("ABOUT CARRIER FURY", CarrierTypography.SETTINGS_SECONDARY_BTN))) * 0.5f
 
-        GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, WorldConstants.VIRTUAL_H, card, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, uiLayout.worldH, card, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         for (i in neutralRects.indices) {
@@ -865,7 +927,7 @@ class SortieHudAndModals(
         val cancelBtn = uiLayout.confirmCancelRect
         val resetBtn = uiLayout.confirmResetRect
 
-        GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, WorldConstants.VIRTUAL_H, card, GameUiPalette.ACCENT_DANGER)
+        GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, uiLayout.worldH, card, GameUiPalette.ACCENT_DANGER)
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, cancelBtn, GameUiPalette.ACCENT_PRIMARY, null, 12f)
@@ -887,7 +949,7 @@ class SortieHudAndModals(
         val tx = uiLayout.briefTextX
         val lineYs = uiLayout.briefLineYs
 
-        GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, WorldConstants.VIRTUAL_H, card, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, uiLayout.worldH, card, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, headerClose, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 10f)
@@ -915,7 +977,7 @@ class SortieHudAndModals(
         val rateBtn = uiLayout.aboutRateRect
         val closeBtn = uiLayout.aboutCloseRect
 
-        GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, WorldConstants.VIRTUAL_H, card, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawModalBackdropAndCard(shapes, 0f, 0f, uiLayout.worldW, uiLayout.worldH, card, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawButtonFilled(shapes, headerClose, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.BORDER_SUBTLE, 10f)
@@ -944,6 +1006,8 @@ class SortieHudAndModals(
 
     private fun renderIntroSplash(batch: SpriteBatch, shapes: ShapeRenderer, splash: StartupSplashController) {
         val worldW = uiLayout.worldW
+        val worldH = uiLayout.worldH
+        val yOff = (worldH - WorldConstants.VIRTUAL_H) * 0.5f
         val bgAlpha = splash.backdropAlpha
         val fgAlpha = splash.contentAlpha
         val scale = splash.contentScale
@@ -951,13 +1015,13 @@ class SortieHudAndModals(
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         shapes.setColor(GameUiPalette.BG_CANVAS.r, GameUiPalette.BG_CANVAS.g, GameUiPalette.BG_CANVAS.b, bgAlpha)
-        shapes.rect(0f, 0f, worldW, WorldConstants.VIRTUAL_H)
+        shapes.rect(0f, 0f, worldW, worldH)
 
         if (fgAlpha > 0.01f) {
             val barW = 240f
             val barH = 6f
             val bx = (worldW - barW) * 0.5f
-            val by = 104f
+            val by = 104f + yOff
             shapes.setColor(GameUiPalette.SURFACE_ELEVATED.r, GameUiPalette.SURFACE_ELEVATED.g, GameUiPalette.SURFACE_ELEVATED.b, fgAlpha)
             shapes.rect(bx, by, barW, barH)
             shapes.setColor(GameUiPalette.ACCENT_PRIMARY.r, GameUiPalette.ACCENT_PRIMARY.g, GameUiPalette.ACCENT_PRIMARY.b, fgAlpha)
@@ -969,15 +1033,15 @@ class SortieHudAndModals(
             batch.begin()
             batch.setColor(1f, 1f, 1f, fgAlpha)
             val logoSz = 140f * scale
-            batch.draw(sprites.happyPuppyLogo, (worldW - logoSz) * 0.5f, 250f, logoSz, logoSz)
+            batch.draw(sprites.happyPuppyLogo, (worldW - logoSz) * 0.5f, 250f + yOff, logoSz, logoSz)
             batch.setColor(1f, 1f, 1f, 1f)
 
             scratchColor.set(GameUiPalette.ACCENT_PRIMARY).apply { a = fgAlpha }
-            GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "HAPPY PUPPY APPS PRESENTS", worldW * 0.5f, 218f, CarrierTypography.SPLASH_PRESENTS, scratchColor)
+            GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "HAPPY PUPPY APPS PRESENTS", worldW * 0.5f, 218f + yOff, CarrierTypography.SPLASH_PRESENTS, scratchColor)
             scratchColor.set(GameUiPalette.TEXT_PRIMARY).apply { a = fgAlpha }
-            GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "CARRIER FURY", worldW * 0.5f, 168f, CarrierTypography.SPLASH_TITLE * scale, scratchColor)
+            GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "CARRIER FURY", worldW * 0.5f, 168f + yOff, CarrierTypography.SPLASH_TITLE * scale, scratchColor)
             scratchColor.set(GameUiPalette.TEXT_SECONDARY).apply { a = fgAlpha }
-            GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "TAP TO SKIP", worldW * 0.5f, 76f, CarrierTypography.SPLASH_SKIP, scratchColor)
+            GameUiPrimitives.drawCenteredText(batch, sprites.font, layout, "TAP TO SKIP", worldW * 0.5f, 76f + yOff, CarrierTypography.SPLASH_SKIP, scratchColor)
             batch.end()
         }
     }

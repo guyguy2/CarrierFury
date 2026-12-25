@@ -15,10 +15,17 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.badlogic.gdx.backends.android.AndroidApplication
 import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration
 import com.happypuppy.carrierfury.ui.AppBuildInfo
+import com.happypuppy.carrierfury.ui.SafeInsetsPx
 
 class AndroidLauncher : AndroidApplication() {
     @Volatile
     private var firstFrameRendered: Boolean = false
+
+    @Volatile
+    private var cachedSystemReducedMotion: Boolean = false
+
+    @Volatile
+    private var cachedSafeInsetsPx: SafeInsetsPx = SafeInsetsPx.ZERO
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -27,6 +34,7 @@ class AndroidLauncher : AndroidApplication() {
             !firstFrameRendered && (SystemClock.uptimeMillis() - splashStartMs) < SPLASH_MAX_HOLD_MS
         }
         super.onCreate(savedInstanceState)
+        cachedSystemReducedMotion = readSystemReducedMotion()
         configureEdgeToEdgeSystemBars()
         val config = AndroidApplicationConfiguration().apply {
             useAccelerometer = false
@@ -38,15 +46,63 @@ class AndroidLauncher : AndroidApplication() {
                 buildInfo = readBuildInfo(),
                 onRateApp = { openPlayStore() },
                 onFirstFrameRendered = { firstFrameRendered = true },
+                safeInsetsPxProvider = { cachedSafeInsetsPx },
             ),
             config,
         )
+        installSafeAreaInsetsListener()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        cachedSystemReducedMotion = readSystemReducedMotion()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
+            cachedSystemReducedMotion = readSystemReducedMotion()
             configureEdgeToEdgeSystemBars()
+            window.decorView.requestApplyInsets()
+        }
+    }
+
+    private fun installSafeAreaInsetsListener() {
+        val decor = window.decorView
+        decor.setOnApplyWindowInsetsListener { view, insets ->
+            cachedSafeInsetsPx = extractSafeInsetsPx(insets)
+            view.onApplyWindowInsets(insets)
+        }
+        decor.rootWindowInsets?.let { existing ->
+            cachedSafeInsetsPx = extractSafeInsetsPx(existing)
+        }
+        decor.requestApplyInsets()
+    }
+
+    private fun extractSafeInsetsPx(insets: WindowInsets): SafeInsetsPx {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val cutout = insets.getInsets(WindowInsets.Type.displayCutout())
+            val gestures = insets.getInsets(WindowInsets.Type.systemGestures())
+            SafeInsetsPx(
+                left = maxOf(cutout.left, gestures.left),
+                right = maxOf(cutout.right, gestures.right),
+                top = cutout.top,
+                bottom = maxOf(cutout.bottom, gestures.bottom),
+            )
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val cutout = insets.displayCutout
+            if (cutout != null) {
+                SafeInsetsPx(
+                    left = cutout.safeInsetLeft,
+                    right = cutout.safeInsetRight,
+                    top = cutout.safeInsetTop,
+                    bottom = cutout.safeInsetBottom,
+                )
+            } else {
+                SafeInsetsPx.ZERO
+            }
+        } else {
+            SafeInsetsPx.ZERO
         }
     }
 
@@ -118,8 +174,8 @@ class AndroidLauncher : AndroidApplication() {
         return AppBuildInfo(
             versionName = vName,
             versionCode = vCode,
-            systemReducedMotion = readSystemReducedMotion(),
-            systemReducedMotionProvider = ::readSystemReducedMotion,
+            systemReducedMotion = cachedSystemReducedMotion,
+            systemReducedMotionProvider = { cachedSystemReducedMotion },
         )
     }
 

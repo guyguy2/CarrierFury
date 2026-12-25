@@ -232,6 +232,7 @@ object FlightPhysics {
         // Liftoff check
         if (player.speed >= V_TAKEOFF && player.pitchDeg >= 6f) {
             player.onDeck = false
+            player.towerClearanceTimer = 1.8f
             player.vy = player.speed * sin((player.pitchDeg * PI / 180.0).toFloat())
             player.y = WorldConstants.CARRIER_DECK_Y + 2f
             return

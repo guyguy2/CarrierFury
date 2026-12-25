@@ -498,4 +498,107 @@ class UiTypographyAndLayoutTest {
             assertTrue(textWidth("SCORE: 999999   BEST: 999999", CarrierTypography.MODAL_SUBTITLE) <= l.gameOverCard.w - 32f)
         }
     }
+
+    @Test
+    fun tabletAndFoldableViewportHeightsAlignHudAndModalLayouts() {
+        val heights = listOf(540f, 600f, 720f, 995f)
+        for (h in heights) {
+            val l = CarrierUiLayout(960f, h)
+            val tag = "Tablet@960x$h"
+            assertTrue("$tag worldH should equal $h", l.worldH == h)
+            assertTrue("$tag hudBottomY should anchor to worldH - HUD_HEIGHT", l.hudBottomY == h - WorldConstants.HUD_HEIGHT)
+
+            val fullScreen = HitRect(0f, 0f, 960f, h)
+            val hudRect = HitRect(0f, l.hudBottomY, 960f, WorldConstants.HUD_HEIGHT)
+            val belowHud = HitRect(0f, 0f, 960f, l.hudBottomY)
+
+            assertContained(hudRect, l.pauseBtnRect, "$tag pauseBtn")
+            assertContained(hudRect, l.hudRadarRect, "$tag radar")
+            assertContained(fullScreen, l.titleCard, "$tag titleCard")
+            assertContained(fullScreen, l.settingsCard, "$tag settingsCard")
+            assertContained(fullScreen, l.confirmCard, "$tag confirmCard")
+            assertContained(fullScreen, l.briefCard, "$tag briefCard")
+            assertContained(fullScreen, l.aboutCard, "$tag aboutCard")
+            assertContained(belowHud, l.hangarCard, "$tag hangarCard")
+            assertContained(belowHud, l.pauseCard, "$tag pauseCard")
+            assertContained(belowHud, l.missionCard, "$tag missionCard")
+            assertContained(belowHud, l.gameOverCard, "$tag gameOverCard")
+
+            // Cards must vertically center in their respective regions (full worldH vs hudBottomY)
+            assertTrue("$tag titleCard centered in worldH", kotlin.math.abs(l.titleCard.centerY - h * 0.5f) < 0.01f)
+            assertTrue("$tag hangarCard centered below HUD", kotlin.math.abs(l.hangarCard.centerY - l.hudBottomY * 0.5f) < 0.01f)
+        }
+    }
+
+    @Test
+    fun allModalAndHudHitTargetsMeet64UnitPhysical48DpFloorAndStayDisjoint() {
+        val minHit = ControlButtonStyle.MIN_TOUCH_TARGET_UNITS
+        for (w in testViewports) {
+            val l = CarrierUiLayout(w)
+            val groups = mapOf(
+                "HUD@$w" to listOf("pauseHit" to l.pauseBtnHitRect),
+                "Title@$w" to listOf(
+                    "arcade" to l.arcadeCardRect,
+                    "classic" to l.classicCardRect,
+                    "launch" to l.launchBtnHitRect,
+                    "brief" to l.briefBtnHitRect,
+                    "settings" to l.settingsBtnHitRect,
+                ),
+                "Hangar@$w" to listOf(
+                    "bombs" to l.bombCardRect,
+                    "rockets" to l.rocketCardRect,
+                    "torpedo" to l.torpedoCardRect,
+                    "takeoff" to l.takeoffBtnRect,
+                ),
+                "Pause@$w" to listOf(
+                    "resume" to l.pauseResumeHitRect,
+                    "restart" to l.pauseRestartHitRect,
+                    "settings" to l.pauseSettingsHitRect,
+                    "menu" to l.pauseMenuHitRect,
+                ),
+                "Mission@$w" to listOf(
+                    "next" to l.missionNextHitRect,
+                    "menu" to l.missionMenuHitRect,
+                ),
+                "GameOver@$w" to listOf(
+                    "playAgain" to l.gameOverPlayAgainHitRect,
+                    "menu" to l.gameOverMenuHitRect,
+                ),
+                "Settings@$w" to listOf(
+                    "headerClose" to l.setHeaderCloseHitRect,
+                    "sfx" to l.setSfxHitRect,
+                    "music" to l.setMusicHitRect,
+                    "haptics" to l.setHapticsHitRect,
+                    "defaultMode" to l.setDefaultModeHitRect,
+                    "invertPitch" to l.setInvertPitchHitRect,
+                    "reducedMotion" to l.setReducedMotionHitRect,
+                    "resetScores" to l.setResetScoresHitRect,
+                    "about" to l.setAboutHitRect,
+                    "done" to l.setCloseHitRect,
+                ),
+                "Confirm@$w" to listOf(
+                    "cancel" to l.confirmCancelRect,
+                    "reset" to l.confirmResetRect,
+                ),
+                "Brief@$w" to listOf(
+                    "headerClose" to l.briefHeaderCloseHitRect,
+                    "gotIt" to l.briefCloseRect,
+                ),
+                "About@$w" to listOf(
+                    "headerClose" to l.aboutHeaderCloseHitRect,
+                    "rate" to l.aboutRateRect,
+                    "close" to l.aboutCloseRect,
+                ),
+            )
+            for ((groupTag, targets) in groups) {
+                for ((name, r) in targets) {
+                    assertTrue(
+                        "$groupTag $name hit=${r.w}x${r.h} must be >= ${minHit}u (>= 48dp on 411dp phone)",
+                        r.w >= minHit && r.h >= minHit,
+                    )
+                }
+                assertDisjoint(targets, "$groupTag-hit")
+            }
+        }
+    }
 }

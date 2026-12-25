@@ -19,14 +19,16 @@ import com.happypuppy.carrierfury.ui.CarrierTypography
 import com.happypuppy.carrierfury.ui.ControlButtonStyle
 import com.happypuppy.carrierfury.ui.ControlButtonVisualState
 import com.happypuppy.carrierfury.ui.ControlIcons
+import com.happypuppy.carrierfury.ui.FlightControlGeometry
+import com.happypuppy.carrierfury.ui.FlightTouchState
 import com.happypuppy.carrierfury.ui.GameUiPalette
 import com.happypuppy.carrierfury.ui.GameUiPrimitives
+import com.happypuppy.carrierfury.ui.SafeAreaInsets
 import com.happypuppy.carrierfury.ui.SortieHudAndModals
-import kotlin.math.sqrt
 
 /**
  * Pointer-isolated multi-touch flight stick + FLIP + MG + ORD controls
- * plus hardware keyboard bindings and strict modal input consumption.
+ * plus hardware keyboard bindings, ACTION_CANCEL recovery, and strict modal input consumption.
  */
 class SortieInputController(
     private val uiViewport: Viewport,
@@ -39,31 +41,8 @@ class SortieInputController(
     private val layout = GlyphLayout()
 
     private val controlState = ControlInput()
-
-    // Active pointer IDs (-1 = inactive)
-    private var stickPointerId = -1
-    private var flipPointerId = -1
-    private var mgPointerId = -1
-    private var ordPointerId = -1
-
-    private var stickKnobX = 0f
-    private var stickKnobY = 0f
-    private var stickAxisX = 0f
-    private var stickAxisY = 0f
-
-    // Virtual button geometry in UI viewport coordinates (0..worldW, 0..540)
-    private var worldW = 960f
-    private val stickCenterX = 112f
-    private val stickCenterY = 110f
-    private val stickMaxRadius = 60f
-    private val stickDeadzone = 0.12f
-
-    private val flipCenterX = 212f
-    private val flipCenterY = 86f
-    private val flipRadius = ControlButtonStyle.FLIP_RADIUS
-
-    private val mgRadius = ControlButtonStyle.MG_RADIUS
-    private val ordRadius = ControlButtonStyle.ORD_RADIUS
+    private val geometry = FlightControlGeometry()
+    private val touchState = FlightTouchState()
 
     private val stickRingColor = Color(0.13f, 0.83f, 0.93f, 0.35f)
     private val controlFillColor = Color(0.067f, 0.094f, 0.173f, 0.82f)
@@ -80,33 +59,17 @@ class SortieInputController(
     private var cachedOrdCount = -1
     private var cachedOrdCountText = "x0"
 
-    fun updateLayout(viewportWorldWidth: Float) {
-        worldW = viewportWorldWidth
-        if (stickPointerId < 0) {
-            stickKnobX = stickCenterX
-            stickKnobY = stickCenterY
-        }
+    init {
+        touchState.syncIdleStickKnob(geometry)
     }
 
-    private fun mgCenterX(): Float = worldW - 68f
-    private fun mgCenterY(): Float = 98f
-    private fun ordCenterX(): Float = worldW - 160f
-    private fun ordCenterY(): Float = 86f
+    fun updateLayout(viewportWorldWidth: Float, safeInsets: SafeAreaInsets = SafeAreaInsets.ZERO) {
+        geometry.recompute(viewportWorldWidth, safeInsets)
+        touchState.syncIdleStickKnob(geometry)
+    }
 
     fun clearActivePointers() {
-        stickPointerId = -1
-        flipPointerId = -1
-        mgPointerId = -1
-        ordPointerId = -1
-        stickKnobX = stickCenterX
-        stickKnobY = stickCenterY
-        stickAxisX = 0f
-        stickAxisY = 0f
-        controlState.pitchInput = 0f
-        controlState.throttleDelta = 0f
-        controlState.firingMg = false
-        controlState.fireOrdnancePressed = false
-        controlState.flipPressed = false
+        touchState.clearAll(geometry, controlState)
     }
 
     fun buildFrameInput(phase: GamePhase): ControlInput {
@@ -128,9 +91,9 @@ class SortieInputController(
 
         val kbMg = Gdx.input.isKeyPressed(Input.Keys.SPACE) || Gdx.input.isKeyPressed(Input.Keys.Z)
 
-        controlState.pitchInput = if (stickPointerId >= 0) stickAxisY else kbPitch
-        controlState.throttleDelta = if (stickPointerId >= 0) stickAxisX else kbThrottle
-        controlState.firingMg = (mgPointerId >= 0) || kbMg
+        controlState.pitchInput = if (touchState.stickPointerId >= 0) touchState.stickAxisY else kbPitch
+        controlState.throttleDelta = if (touchState.stickPointerId >= 0) touchState.stickAxisX else kbThrottle
+        controlState.firingMg = (touchState.mgPointerId >= 0) || kbMg
         return controlState
     }
 
@@ -152,62 +115,24 @@ class SortieInputController(
             return true
         }
 
-        // Left Flight Stick
-        if (stickPointerId < 0 && dist(wx, wy, stickCenterX, stickCenterY) <= stickMaxRadius + 24f) {
-            stickPointerId = pointer
-            updateStickFrom(wx, wy)
-            return true
-        }
-
-        // FLIP button
-        if (flipPointerId < 0 && dist(wx, wy, flipCenterX, flipCenterY) <= flipRadius + 10f) {
-            flipPointerId = pointer
-            controlState.flipPressed = true
-            return true
-        }
-
-        // MG hold button
-        if (mgPointerId < 0 && dist(wx, wy, mgCenterX(), mgCenterY()) <= mgRadius + 10f) {
-            mgPointerId = pointer
-            controlState.firingMg = true
-            return true
-        }
-
-        // ORD release button
-        if (ordPointerId < 0 && dist(wx, wy, ordCenterX(), ordCenterY()) <= ordRadius + 10f) {
-            ordPointerId = pointer
-            controlState.fireOrdnancePressed = true
-            return true
-        }
-
+        touchState.onTouchDown(wx, wy, pointer, geometry, controlState)
         return true
     }
 
     override fun touchDragged(screenX: Int, screenY: Int, pointer: Int): Boolean {
         if (hudAndModals.isOverlayBlocking()) return true
         uiViewport.unproject(scratchVec.set(screenX.toFloat(), screenY.toFloat()))
-        if (pointer == stickPointerId) {
-            updateStickFrom(scratchVec.x, scratchVec.y)
-        }
+        touchState.onTouchDragged(scratchVec.x, scratchVec.y, pointer, geometry)
         return true
     }
 
     override fun touchUp(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
-        when (pointer) {
-            stickPointerId -> {
-                stickPointerId = -1
-                stickKnobX = stickCenterX
-                stickKnobY = stickCenterY
-                stickAxisX = 0f
-                stickAxisY = 0f
-            }
-            flipPointerId -> flipPointerId = -1
-            mgPointerId -> {
-                mgPointerId = -1
-                controlState.firingMg = false
-            }
-            ordPointerId -> ordPointerId = -1
-        }
+        touchState.onTouchUp(pointer, geometry, controlState)
+        return true
+    }
+
+    override fun touchCancelled(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
+        touchState.onTouchCancelled(geometry, controlState)
         return true
     }
 
@@ -237,27 +162,6 @@ class SortieInputController(
         return false
     }
 
-    private fun updateStickFrom(wx: Float, wy: Float) {
-        val dx = wx - stickCenterX
-        val dy = wy - stickCenterY
-        val len = sqrt(dx * dx + dy * dy)
-        val clamped = len.coerceAtMost(stickMaxRadius)
-        val nx = if (len > 1e-4f) dx / len else 0f
-        val ny = if (len > 1e-4f) dy / len else 0f
-        stickKnobX = stickCenterX + nx * clamped
-        stickKnobY = stickCenterY + ny * clamped
-
-        val magNorm = (clamped / stickMaxRadius).coerceIn(0f, 1f)
-        if (magNorm < stickDeadzone) {
-            stickAxisX = 0f
-            stickAxisY = 0f
-        } else {
-            val scaled = (magNorm - stickDeadzone) / (1f - stickDeadzone)
-            stickAxisX = nx * scaled
-            stickAxisY = ny * scaled
-        }
-    }
-
     fun renderControls(
         shapes: ShapeRenderer,
         batch: SpriteBatch,
@@ -266,36 +170,46 @@ class SortieInputController(
     ) {
         if (hud.phase != GamePhase.PLAYING || hudAndModals.activeSheet != ActiveSheet.NONE) return
 
+        val stickCx = geometry.stickCenterX
+        val stickCy = geometry.stickCenterY
+        val stickMaxR = geometry.stickMaxRadius
+        val flipCx = geometry.flipCenterX
+        val flipCy = geometry.flipCenterY
+        val mgx = geometry.mgCenterX
+        val mgy = geometry.mgCenterY
+        val ox = geometry.ordCenterX
+        val oy = geometry.ordCenterY
+
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
 
         // Left Flight Stick base & throttle meter arc
         shapes.color = controlFillColor
-        shapes.circle(stickCenterX, stickCenterY, stickMaxRadius, 28)
+        shapes.circle(stickCx, stickCy, stickMaxR, 28)
         shapes.color = stickRingColor
-        shapes.circle(stickCenterX, stickCenterY, stickMaxRadius - 4f, 24)
+        shapes.circle(stickCx, stickCy, stickMaxR - 4f, 24)
         shapes.color = GameUiPalette.SURFACE_HUD
-        shapes.circle(stickCenterX, stickCenterY, stickMaxRadius - 7f, 24)
+        shapes.circle(stickCx, stickCy, stickMaxR - 7f, 24)
 
         // Vertical throttle bar beside left edge of stick
-        val thrBarX = stickCenterX - stickMaxRadius - 14f
-        val thrBarY = stickCenterY - 40f
+        val thrBarX = geometry.throttleBarX
+        val thrBarY = geometry.throttleBarY
         shapes.color = GameUiPalette.SURFACE_HUD
         shapes.rect(thrBarX, thrBarY, 8f, 80f)
         shapes.color = GameUiPalette.ACCENT_PRIMARY
         shapes.rect(thrBarX + 1f, thrBarY + 1f, 6f, 78f * (hud.throttlePercent / 100f))
 
         // Stick knob
-        shapes.color = if (stickPointerId >= 0) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.TEXT_PRIMARY
-        shapes.circle(stickKnobX, stickKnobY, 22f, 20)
+        shapes.color = if (touchState.stickPointerId >= 0) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.TEXT_PRIMARY
+        shapes.circle(touchState.stickKnobX, touchState.stickKnobY, 22f, 20)
 
         // FLIP button (180-degree turnaround icon)
-        val flipState = ControlButtonStyle.resolveState(pressed = flipPointerId >= 0, ammoCount = null)
+        val flipState = ControlButtonStyle.resolveState(pressed = touchState.flipPointerId >= 0, ammoCount = null)
         drawControlCircle(
             shapes = shapes,
-            cx = flipCenterX,
-            cy = flipCenterY,
-            radius = flipRadius,
+            cx = flipCx,
+            cy = flipCy,
+            radius = geometry.flipRadius,
             ringInset = 3f,
             fillInset = 5.2f,
             segments = 24,
@@ -313,17 +227,15 @@ class SortieInputController(
         } else {
             GameUiPalette.ACCENT_PRIMARY
         }
-        ControlIcons.drawFlipIcon(shapes, flipCenterX, flipCenterY, flipPrimaryCol, flipAccentCol, scale = 1.0f)
+        ControlIcons.drawFlipIcon(shapes, flipCx, flipCy, flipPrimaryCol, flipAccentCol, scale = 1.0f)
 
         // MG button (three-round .50-cal icon + ammo counter)
-        val mgx = mgCenterX()
-        val mgy = mgCenterY()
-        val mgState = ControlButtonStyle.resolveState(pressed = mgPointerId >= 0, ammoCount = hud.mgAmmo)
+        val mgState = ControlButtonStyle.resolveState(pressed = touchState.mgPointerId >= 0, ammoCount = hud.mgAmmo)
         drawControlCircle(
             shapes = shapes,
             cx = mgx,
             cy = mgy,
-            radius = mgRadius,
+            radius = geometry.mgRadius,
             ringInset = 3f,
             fillInset = 5.5f,
             segments = 24,
@@ -336,14 +248,12 @@ class SortieInputController(
         ControlIcons.drawMgIcon(shapes, mgx, mgy + 9f, mgIconPrimary, mgIconAccent, scale = 0.96f)
 
         // ORD button (selected ordnance icon + count)
-        val ox = ordCenterX()
-        val oy = ordCenterY()
-        val ordState = ControlButtonStyle.resolveState(pressed = ordPointerId >= 0, ammoCount = hud.ordnanceCount)
+        val ordState = ControlButtonStyle.resolveState(pressed = touchState.ordPointerId >= 0, ammoCount = hud.ordnanceCount)
         drawControlCircle(
             shapes = shapes,
             cx = ox,
             cy = oy,
-            radius = ordRadius,
+            radius = geometry.ordRadius,
             ringInset = 3f,
             fillInset = 5.5f,
             segments = 24,
@@ -461,11 +371,5 @@ class SortieInputController(
         ControlButtonVisualState.PRESSED -> GameUiPalette.TEXT_ON_ACCENT
         ControlButtonVisualState.DEPLETED,
         ControlButtonVisualState.DEPLETED_PRESSED -> GameUiPalette.ACCENT_DANGER
-    }
-
-    private fun dist(x1: Float, y1: Float, x2: Float, y2: Float): Float {
-        val dx = x1 - x2
-        val dy = y1 - y2
-        return sqrt(dx * dx + dy * dy)
     }
 }

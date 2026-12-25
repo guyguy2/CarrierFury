@@ -51,6 +51,10 @@ class SortieAudioController {
         }
     }
 
+    fun resetTrauma() {
+        trauma = 0f
+    }
+
     fun stepJuice(
         dt: Float,
         phase: GamePhase,
@@ -60,7 +64,7 @@ class SortieAudioController {
         settings: SettingsData,
         effectiveReducedMotion: Boolean,
     ) {
-        if (effectiveReducedMotion) {
+        if (effectiveReducedMotion || phase != GamePhase.PLAYING) {
             trauma = 0f
         } else if (trauma > 0f) {
             trauma = (trauma - dt * 2.2f).coerceAtLeast(0f)
@@ -108,8 +112,8 @@ class SortieAudioController {
         settings: SettingsData,
         effectiveReducedMotion: Boolean,
     ) {
-        for (ev in events) {
-            when (ev) {
+        for (i in 0 until events.size) {
+            when (val ev = events[i]) {
                 GameEvent.MgFired -> playSfx("mg_burst", 0.55f, 55L, settings)
                 GameEvent.BombReleased -> playSfx("bomb_release", 0.78f, 60L, settings)
                 GameEvent.RocketLaunched -> playSfx("rocket_launch", 0.80f, 60L, settings)

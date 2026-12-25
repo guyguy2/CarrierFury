@@ -768,10 +768,17 @@ class SortieSimulation(
         }
     }
 
-    fun buildHudSnapshot(camCenterX: Float, halfViewportW: Float): HudSnapshot {
-        val threatX = findNearestCarrierThreatX()
+    fun buildHudSnapshot(camCenterX: Float, halfViewportW: Float): HudSnapshot =
+        HudSnapshot().also { updateHudSnapshot(it, camCenterX, halfViewportW) }
+
+    /**
+     * Updates [out] in place with zero heap allocations and returns true if any field changed.
+     */
+    fun updateHudSnapshot(out: HudSnapshot, camCenterX: Float, halfViewportW: Float): Boolean {
+        val threatX = findNearestCarrierThreatXOrNaN()
+        val hasThreat = !threatX.isNaN()
         val threatDir = when {
-            threatX == null -> 0
+            !hasThreat -> 0
             threatX > camCenterX + halfViewportW * 0.75f -> 1
             threatX < camCenterX - halfViewportW * 0.75f -> -1
             else -> 0
@@ -785,55 +792,124 @@ class SortieSimulation(
             else -> 0
         }
         val lowFuelAlert = !player.onDeck && player.fuel <= DamageAndResources.LOW_FUEL_WARN_THRESHOLD
-        val bunkersLeft = islands.sumOf { isl ->
-            isl.structures.count { !it.destroyed && it.kind == StructureKind.CONCRETE_BUNKER }
-        }
-        return HudSnapshot(
-            phase = phase,
-            flightMode = flightMode,
-            rank = mission.rank,
-            tour = mission.tour,
-            score = score,
-            highScore = maxOf(score, progress.highScoreFor(flightMode)),
-            lives = lives,
-            fuelPercent = player.fuel.toInt().coerceIn(0, 100),
-            oilPercent = player.oilPressure.toInt().coerceIn(0, 100),
-            hullHp = player.hullHp,
-            carrierHullPercent = carrier.hullPercent.toInt().coerceIn(0, 100),
-            mgAmmo = player.mgAmmo,
-            selectedOrdnance = player.selectedOrdnance,
-            ordnanceCount = player.ordnanceCount,
-            speed = player.speed.toInt(),
-            throttlePercent = (player.throttle * 100f).toInt().coerceIn(0, 100),
-            gearDown = player.gearDown,
-            onDeck = player.onDeck,
-            isStalling = player.isStalling,
-            engineSeized = player.engineSeized,
-            inCloudCover = player.inCloudCover,
-            lowFuelAlert = lowFuelAlert,
-            carrierReturnDir = carrierReturnDir,
-            lsoGuidance = lsoGuidance,
-            carrierUnderAttack = threatX != null || carrier.attackAlertTimer > 0f,
-            incomingThreatDir = threatDir,
-            islandsRemaining = islands.count { !it.cleared },
-            bunkersRemaining = bunkersLeft,
-            shipsRemaining = ships.count { !it.sunk },
-            lastTrapSummary = lastTrapSummary,
-            missionClearSummary = lastMissionClear,
-            isNewBest = isNewBest,
-        )
-    }
 
-    private fun findNearestCarrierThreatX(): Float? {
-        var nearest: Float? = null
-        for (p in projectiles) {
-            if (p.active && p.kind == ProjectileKind.ENEMY_TORPEDO) {
-                if (nearest == null || p.x < nearest) nearest = p.x
+        var islandsRemaining = 0
+        var bunkersLeft = 0
+        for (i in 0 until islands.size) {
+            val isl = islands[i]
+            if (!isl.cleared) islandsRemaining++
+            val structs = isl.structures
+            for (j in 0 until structs.size) {
+                val st = structs[j]
+                if (!st.destroyed && st.kind == StructureKind.CONCRETE_BUNKER) bunkersLeft++
             }
         }
-        for (ep in enemyPlanes) {
+        var shipsRemaining = 0
+        for (i in 0 until ships.size) {
+            if (!ships[i].sunk) shipsRemaining++
+        }
+
+        val nextRank = mission.rank
+        val nextTour = mission.tour
+        val nextHighScore = maxOf(score, progress.highScoreFor(flightMode))
+        val nextFuel = player.fuel.toInt().coerceIn(0, 100)
+        val nextOil = player.oilPressure.toInt().coerceIn(0, 100)
+        val nextHull = player.hullHp
+        val nextCarrierHull = carrier.hullPercent.toInt().coerceIn(0, 100)
+        val nextMgAmmo = player.mgAmmo
+        val nextOrd = player.selectedOrdnance
+        val nextOrdCount = player.ordnanceCount
+        val nextSpeed = player.speed.toInt()
+        val nextThrottle = (player.throttle * 100f).toInt().coerceIn(0, 100)
+        val nextGear = player.gearDown
+        val nextOnDeck = player.onDeck
+        val nextStalling = player.isStalling
+        val nextSeized = player.engineSeized
+        val nextCloud = player.inCloudCover
+        val nextUnderAttack = hasThreat || carrier.attackAlertTimer > 0f
+
+        val changed = out.phase != phase ||
+            out.flightMode != flightMode ||
+            out.rank != nextRank ||
+            out.tour != nextTour ||
+            out.score != score ||
+            out.highScore != nextHighScore ||
+            out.lives != lives ||
+            out.fuelPercent != nextFuel ||
+            out.oilPercent != nextOil ||
+            out.hullHp != nextHull ||
+            out.carrierHullPercent != nextCarrierHull ||
+            out.mgAmmo != nextMgAmmo ||
+            out.selectedOrdnance != nextOrd ||
+            out.ordnanceCount != nextOrdCount ||
+            out.speed != nextSpeed ||
+            out.throttlePercent != nextThrottle ||
+            out.gearDown != nextGear ||
+            out.onDeck != nextOnDeck ||
+            out.isStalling != nextStalling ||
+            out.engineSeized != nextSeized ||
+            out.inCloudCover != nextCloud ||
+            out.lowFuelAlert != lowFuelAlert ||
+            out.carrierReturnDir != carrierReturnDir ||
+            out.lsoGuidance != lsoGuidance ||
+            out.carrierUnderAttack != nextUnderAttack ||
+            out.incomingThreatDir != threatDir ||
+            out.islandsRemaining != islandsRemaining ||
+            out.bunkersRemaining != bunkersLeft ||
+            out.shipsRemaining != shipsRemaining ||
+            out.lastTrapSummary !== lastTrapSummary ||
+            out.missionClearSummary !== lastMissionClear ||
+            out.isNewBest != isNewBest
+
+        if (changed) {
+            out.phase = phase
+            out.flightMode = flightMode
+            out.rank = nextRank
+            out.tour = nextTour
+            out.score = score
+            out.highScore = nextHighScore
+            out.lives = lives
+            out.fuelPercent = nextFuel
+            out.oilPercent = nextOil
+            out.hullHp = nextHull
+            out.carrierHullPercent = nextCarrierHull
+            out.mgAmmo = nextMgAmmo
+            out.selectedOrdnance = nextOrd
+            out.ordnanceCount = nextOrdCount
+            out.speed = nextSpeed
+            out.throttlePercent = nextThrottle
+            out.gearDown = nextGear
+            out.onDeck = nextOnDeck
+            out.isStalling = nextStalling
+            out.engineSeized = nextSeized
+            out.inCloudCover = nextCloud
+            out.lowFuelAlert = lowFuelAlert
+            out.carrierReturnDir = carrierReturnDir
+            out.lsoGuidance = lsoGuidance
+            out.carrierUnderAttack = nextUnderAttack
+            out.incomingThreatDir = threatDir
+            out.islandsRemaining = islandsRemaining
+            out.bunkersRemaining = bunkersLeft
+            out.shipsRemaining = shipsRemaining
+            out.lastTrapSummary = lastTrapSummary
+            out.missionClearSummary = lastMissionClear
+            out.isNewBest = isNewBest
+        }
+        return changed
+    }
+
+    private fun findNearestCarrierThreatXOrNaN(): Float {
+        var nearest = Float.NaN
+        for (i in 0 until projectiles.size) {
+            val p = projectiles[i]
+            if (p.active && p.kind == ProjectileKind.ENEMY_TORPEDO) {
+                if (nearest.isNaN() || p.x < nearest) nearest = p.x
+            }
+        }
+        for (i in 0 until enemyPlanes.size) {
+            val ep = enemyPlanes[i]
             if (ep.alive && ep.kind == EnemyPlaneKind.KATE_TORPEDO_BOMBER && !ep.hasDroppedTorpedo) {
-                if (nearest == null || ep.x < nearest) nearest = ep.x
+                if (nearest.isNaN() || ep.x < nearest) nearest = ep.x
             }
         }
         return nearest
